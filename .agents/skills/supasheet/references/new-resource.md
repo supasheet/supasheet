@@ -12,10 +12,12 @@ Requires the base Supasheet migrations (`supabase/migrations/*`) to already be a
 
 ## 1. Schema
 
-One Postgres schema per business domain (`crm`, `desk`, `hr`, …). `public` works too for simple projects. Do **not** `grant usage` to `authenticated` here — usage is granted per native role once you know which roles need this schema (step 5).
+One Postgres schema per business domain (`crm`, `desk`, `hr`, …). `public` works too for simple projects. Grant schema usage to `authenticated` (every signed-in role inherits it); add `anon` only if the schema holds intentionally public data.
 
 ```sql
 create schema if not exists app;
+
+grant usage on schema app to authenticated;
 ```
 
 ## 2. Enums (must commit before use)
@@ -53,8 +55,7 @@ from
 
 grant
 select
-  on app.users to "x-admin",
-  "user";
+  on app.users to authenticated;
 ```
 
 Apply the same pattern for any other cross-schema table you need to join/lookup.
@@ -98,7 +99,7 @@ comment on column app.tickets.attachment is '{"accept": "*", "maxFiles": 5}';
 
 ## 5. Grants (revoke first, then grant exactly what's needed, per role)
 
-Nothing is visible until a role holds a `select` grant on it. `x-admin` conventionally gets everything; `user` gets a reduced set (typically no delete). Grants are non-inheriting by convention — spell out each role explicitly, don't rely on one role being a superset of another.
+Nothing is visible until a role holds a `select` grant on it. Most resources need only the built-in roles: grant what every signed-in user may do to `authenticated`, and the extras (typically delete) to `x-admin`, which inherits `authenticated`'s grants. Add a custom role only when signed-in users need a finer split (see `rules/roles-permissions.md`).
 
 ```sql
 revoke all on table app.tickets
@@ -108,21 +109,18 @@ from
   authenticated,
   service_role;
 
+-- every signed-in user (x-admin and custom roles inherit this)
 grant
 select
 ,
   insert,
-update,
-delete on table app.tickets to "x-admin";
+update on table app.tickets to authenticated;
 
-grant
-select
-,
-  insert,
-update on table app.tickets to "user";
+-- admins additionally
+grant delete on table app.tickets to "x-admin";
 ```
 
-Variants: junction tables get `select, insert, delete` (no update); singletons get `select, insert, update` (no delete); report/widget/chart views get `select` only.
+Variants: junction tables get `select, insert, delete` to `authenticated` (no update); singletons get `select` to `authenticated` and `insert, update` to `x-admin` (no delete); report/widget/chart views get `select` to `authenticated` only.
 
 ## 6. Row Level Security
 
@@ -229,5 +227,5 @@ Same comment shape as tables, `select` grant only. Needs a unique index for `ref
 ## Authoritative sources
 
 - `supabase/demo.sql` — full worked module (clients/projects/tasks/invoices), including junction (`project_members`) and singleton (`workspace_settings`).
-- `supabase/examples/*.sql` — per-domain modules; `supabase/examples/apply.sh` applies them. **Note:** these still reference the removed `role_permissions`/`user_roles`/`app_permission` and won't apply until converted to the grant-based model above.
+- `supabase/examples/*.sql` — per-domain modules; `supabase/examples/apply.sh` applies them. Each module uses the grant-based model above (per-role `grant ... to "x-admin"`), with matching `*_seed.sql` demo data.
 - `supabase/config.toml` — commented-out arrays show how example schemas are enabled.

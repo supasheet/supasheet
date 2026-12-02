@@ -42,27 +42,25 @@ from
   authenticated,
   service_role;
 
+-- every signed-in user (x-admin and custom roles inherit this)
 grant
 select
 ,
   insert,
-update,
-delete on table app.tickets to "x-admin";
+update on table app.tickets to authenticated;
 
-grant
-select
-,
-  insert,
-update on table app.tickets to "user";
+-- admins additionally
+grant delete on table app.tickets to "x-admin";
 ```
 
-- `authenticated` never holds a direct grant — every role that needs access
-  is granted explicitly, spelled out per role (grants are non-inheriting by
-  convention; don't rely on one role being a superset of another).
+- Grant what every signed-in user may do to `authenticated`; `x-admin` and
+  custom roles inherit it, so grant them only the extras. Public sign-ups
+  are off by default, so `authenticated` means users an admin created or
+  invited; if a project turns sign-ups on, it means anyone who registers.
 - Junction tables: `select, insert, delete` (no update).
 - Singletons: `select, insert, update` (no delete).
 - Column-level grants are supported when only some columns should be writable:
-  `grant update (status, assignee_id) on app.tickets to "user";`
+  `grant update (status, assignee_id) on app.tickets to authenticated;`
 
 ## 5. RLS policies
 

@@ -10,11 +10,11 @@ enabled = true
 port = 54321
 # Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
 # endpoints. `public` and `graphql_public` schemas are included by default.
-schemas = ["public", "graphql_public", "supasheet"]
-# schemas = ["public", "graphql_public", "supasheet", "demo"]
+# schemas = ["public", "graphql_public", "supasheet"]
+schemas = ["public", "graphql_public", "supasheet", "demo"]
 # Extra schemas to add to the search_path of every request.
-extra_search_path = ["public", "extensions", "supasheet"]
-# extra_search_path = ["public", "extensions", "supasheet", "demo"]
+# extra_search_path = ["public", "extensions", "supasheet"]
+extra_search_path = ["public", "extensions", "supasheet", "demo"]
 # The maximum number of rows returns from a view, table, or stored procedure. Limits payload size
 # for accidental or malicious requests.
 max_rows = 1000
@@ -168,7 +168,11 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
-enable_signup = true
+# Supasheet default: off. Most access is granted to the `authenticated` role,
+# so with open sign-ups anyone who registers would get it. Users are created
+# or invited by an x-admin (Core → Users). Set to true (here and in
+# [auth.email]) only if you really want public registration.
+enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
@@ -202,13 +206,14 @@ web3 = 30
 # secret = ""
 
 [auth.email]
-# Allow/disallow new user signups via email to your project.
-enable_signup = true
+# Allow/disallow new user signups via email to your project (see [auth] above).
+enable_signup = false
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+# Only matters for self sign-up; locally the emails land in Mailpit (port 54324).
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.

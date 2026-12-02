@@ -23,9 +23,9 @@ Use this skill whenever implementing anything in a Supasheet project's database:
 Every feature follows the same migration shape. Order matters.
 
 1. **Create a migration** — `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql`.
-2. **Create the schema** (one Postgres schema per domain). Do **not** `grant usage` to `authenticated` — grant it to each native role that needs it instead (see `rules/roles-permissions.md`).
+2. **Create the schema** (one Postgres schema per domain) and `grant usage on schema <s> to authenticated;` (every signed-in role inherits it; add `anon` only for public data).
 3. **Create tables/views** using Supasheet domain types (`supasheet.EMAIL`, `supasheet.FILE`, …) with JSON `COMMENT`s.
-4. **Lock down grants** — `revoke all ... from public, anon, authenticated, service_role;` then `grant` exactly the intended operations directly to the specific native roles that should hold them (e.g. `grant select, insert, update, delete on <schema>.<table> to "x-admin";`). `authenticated` itself never holds a direct grant.
+4. **Lock down grants** — `revoke all ... from public, anon, authenticated, service_role;` then grant exactly the intended operations. The built-in roles cover most projects: what every signed-in user may do goes to `authenticated` (e.g. `grant select, insert, update on <schema>.<table> to authenticated;`), admin-only extras to `x-admin` (e.g. `grant delete ... to "x-admin";`), public data to `anon`. `x-admin` and custom roles inherit `authenticated`'s grants. Create a custom role only when signed-in users need a finer split (see `rules/roles-permissions.md`).
 5. **Enable RLS.** Most tables need only simple, role-agnostic policies (`using (true)` or ownership checks like `user_id = auth.uid()`) scoped `to authenticated` — the grants above already decide _who_ can attempt the operation. Add a `pg_has_role(current_user, '<role>', 'member')` clause only when a specific native role needs a _row-level_ override (e.g. an admin override that bypasses ownership).
 6. **Index** FK columns, filtered columns, and sort columns.
 7. **Attach triggers** — audit and/or notification triggers as needed.
@@ -35,7 +35,8 @@ Every feature follows the same migration shape. Order matters.
 
 ## Critical Gotchas
 
-- Visibility (sidebar, dashboards, charts, reports) is computed live from `has_table_privilege`/`has_column_privilege` for the caller's active native role — there is no permission string to seed. A resource with no `select` grant to any role is simply invisible.
+- Visibility (sidebar, dashboards, charts, reports) is computed live from `has_table_privilege`/`has_column_privilege` for the caller's active native role (inherited grants count) — there is no permission string to seed. A resource with no `select` grant to any role is simply invisible.
+- A grant to `authenticated` reaches every account that can sign in. Supasheet keeps public sign-ups **off by default** (`enable_signup = false` in `supabase/config.toml`; the managed installer disables them too), so that means users an x-admin created or invited. Don't turn sign-ups on as a side effect — that's the project owner's decision; if they do, use a custom role for data that self-registered accounts must not see.
 - FKs must reference real tables (`references supasheet.users (id)`), but PostgREST cannot embed across schemas — every app schema needs a same-name **replica view**: `create view <schema>.users with (security_invoker = true) as select * from supasheet.users;`.
 - All feature views are created `with (security_invoker = true)`.
 - Table/column comments are JSON; keep them valid JSON (the UI parses them). Roles **are** derived from the JWT's `role` claim by design (see `rules/roles-permissions.md`) — that claim drives PostgREST's `SET ROLE`, which is what grants/RLS actually check via `current_user`.

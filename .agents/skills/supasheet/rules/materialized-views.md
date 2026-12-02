@@ -31,7 +31,7 @@ group by 1;
 create unique index idx_app_revenue_rollup_month on app.revenue_rollup (month);
 
 revoke all on app.revenue_rollup from public, anon, authenticated, service_role;
-grant select on app.revenue_rollup to "x-admin";
+grant select on app.revenue_rollup to "x-admin"; -- admin-only; use authenticated for all signed-in users
 
 comment on materialized view app.revenue_rollup is '{"type": "report", "name": "Revenue Rollup", "description": "Monthly paid revenue"}';
 

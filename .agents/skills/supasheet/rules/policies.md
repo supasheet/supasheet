@@ -25,7 +25,7 @@ Getting this wrong is a syntax error (e.g. `USING` on INSERT). UPDATE should alm
 
 ## The Supasheet standard
 
-`GRANT`s to specific native roles already decided who can attempt an
+`GRANT`s (to `authenticated`, `x-admin`, or a custom role) already decided who can attempt an
 operation (see `rules/roles-permissions.md`) — RLS just needs to let those
 rows through, `to authenticated`:
 

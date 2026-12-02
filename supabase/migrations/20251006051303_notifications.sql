@@ -169,7 +169,7 @@ end;
 $$;
 
 -- create_notification is invoked only from SECURITY DEFINER triggers (e.g.
--- trg_user_roles_notify and the per-schema *_notify triggers), which run as the
+-- trg_user_role_changed_notify and the per-schema *_notify triggers), which run as the
 -- function owner and therefore retain the right to call it. It must never be
 -- reachable by client roles: any authenticated user granted execute could call
 -- it directly via PostgREST and inject arbitrary notifications (spoofed

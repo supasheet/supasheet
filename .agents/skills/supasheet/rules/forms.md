@@ -60,7 +60,7 @@ revoke all on function demo.log_time_entry (uuid, uuid, supasheet.DURATION, bool
 from public, authenticated, service_role;
 
 grant execute on function demo.log_time_entry (uuid, uuid, supasheet.DURATION, boolean, text)
-to "x-admin", "user";
+to authenticated; -- or only "x-admin" / a custom role to restrict who sees the form
 
 select supasheet.refresh_metadata ();
 ```

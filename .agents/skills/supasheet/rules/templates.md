@@ -48,7 +48,7 @@ from app.allocations a
 where a.status = 'active';
 
 revoke all on app.monthly_payment_template from public, anon, authenticated, service_role;
-grant select on app.monthly_payment_template to "x-admin";
+grant select on app.monthly_payment_template to "x-admin"; -- admin-only; use authenticated for all signed-in users
 
 comment on view app.monthly_payment_template is '{"type": "template", "name": "Monthly Payment Template", "description": "Pending payment entries for all active allocations. Apply to app.payments to seed a new billing month.", "target_table": "payments"}';
 

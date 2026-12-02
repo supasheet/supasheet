@@ -169,11 +169,10 @@ $$ LANGUAGE plpgsql
 set
   search_path = '';
 
--- The grant to "user" on this table lives in supabase/seed.sql instead
--- of here, since "user" isn't created until seed.sql runs (see the
--- note at the top of 20250523000822_roles.sql). "x-admin" is created
--- earlier in that same migration, so it's safe to grant to it directly
--- here.
+-- Every signed-in user can read audit_logs through the grant to
+-- "authenticated" below (x-admin and custom roles inherit it); the RLS
+-- policies then limit rows to the caller's own actions, except for
+-- x-admin, which sees every row.
 revoke all on supasheet.audit_logs
 from
   authenticated,

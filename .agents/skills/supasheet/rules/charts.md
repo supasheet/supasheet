@@ -76,7 +76,7 @@ select status::text as label, count(*) as value
 from app.tickets group by status;
 
 revoke all on app.tickets_by_status_pie from public, anon, authenticated, service_role;
-grant select on app.tickets_by_status_pie to "x-admin", "user";
+grant select on app.tickets_by_status_pie to authenticated;
 
 comment on view app.tickets_by_status_pie is '{"type": "chart", "name": "Tickets By Status", "description": "Distribution across statuses", "chart_type": "pie"}';
 

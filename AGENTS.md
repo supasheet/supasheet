@@ -39,15 +39,25 @@ this automatically; everyone else should read the files directly.
 - New schemas must be added to `supabase/config.toml` under both `[api].schemas`
   and `[api].extra_search_path`
 - RLS on every table. There's no permissions table — roles are real Postgres
-  roles (`x-admin`/`admin`/`user`, `nologin`), access is real `GRANT`s, and the
-  JWT's `role` claim (via a Custom Access Token Hook) drives PostgREST's
-  `SET ROLE`. Most policies are just `using (true)` since grants already gate
-  who can attempt the operation; use `pg_has_role(current_user, '<role>',
-  'member')` for row-level admin overrides
-- Revoke all default grants, then grant back exactly the intended operations
-  directly to the specific native roles that should hold them — never to
-  `authenticated` itself
-- Custom roles are just `create role "<name>" nologin;` + grants — no enum to extend first
+  roles, access is real `GRANT`s, and the JWT's `role` claim (via a Custom
+  Access Token Hook) drives PostgREST's `SET ROLE`. Most policies are just
+  `using (true)` since grants already gate who can attempt the operation; use
+  `pg_has_role(current_user, '<role>', 'member')` for row-level admin overrides
+- Three roles exist on every install and cover most projects: Supabase's
+  `anon` (not signed in — public data only) and `authenticated` (every
+  signed-in user; users with no assigned role run as it), plus Supasheet's
+  `x-admin` (super-admin). `x-admin` and custom roles inherit
+  `authenticated`'s grants
+- Revoke all default grants, then grant back exactly the intended operations:
+  what every signed-in user may do to `authenticated`, admin-only extras
+  (e.g. delete) to `x-admin`. This is safe because public sign-ups are off
+  by default (`enable_signup = false` in `supabase/config.toml`): only users
+  an x-admin creates or invites can sign in. Never re-enable sign-ups as a
+  side effect — it's the project owner's call, and once on, `authenticated`
+  means anyone who registers
+- Custom roles (`create role "<name>" nologin;` + `grant "<name>" to
+  authenticator;` + `grant authenticated to "<name>";`) are only for splitting
+  signed-in users further — no enum to extend first
 - After schema changes, regenerate types:
   `npx supabase gen types typescript --local --schema public --schema supasheet --schema <yours> > src/lib/database.types.ts`
 

@@ -187,8 +187,7 @@ from
 
 grant
 select
-  on app.open_tickets_count to "x-admin",
-  "user";
+  on app.open_tickets_count to authenticated;
 
 comment on view app.open_tickets_count is '{"type": "dashboard_widget", "name": "Open Tickets", "description": "Tickets currently open", "widget_type": "card_1"}';
 

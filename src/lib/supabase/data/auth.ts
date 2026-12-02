@@ -24,8 +24,10 @@ export interface AuthConfig {
   providers: string[]
 }
 
+// Fallback when /auth/v1/settings can't be read: don't advertise sign-up,
+// matching Supasheet's sign-ups-off default.
 export const DEFAULT_AUTH_CONFIG: AuthConfig = {
-  signupEnabled: true,
+  signupEnabled: false,
   emailEnabled: true,
   phoneEnabled: false,
   providers: [],

@@ -1,10 +1,10 @@
--- Only "x-admin" is created here — it's the one custom role that core
--- migrations running after this one structurally depend on (this
+-- Only "x-admin" is created here — the one role Supasheet adds, which
+-- core migrations running after this one structurally depend on (this
 -- file's own policies check it via pg_has_role, and audit_logs.sql
--- grants to it directly). "user" and "admin" are created in
--- supabase/seed.sql instead, along with every grant that targets them
--- specifically, since neither is needed by anything before seed.sql
--- runs.
+-- grants to it directly). Together with Supabase's built-in "anon" and
+-- "authenticated" it covers most projects; extra roles (e.g. the
+-- commented-out "user"/"admin" scaffold in supabase/seed.sql) are only
+-- needed to split signed-in users further.
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'x-admin') then

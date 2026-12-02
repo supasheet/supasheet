@@ -10,9 +10,10 @@ claim itself.
 
 ## The pieces (base migration `20250523000822_roles.sql`)
 
-Only `x-admin` is created out of the box — later core migrations
+Supasheet creates exactly one role, `x-admin` — later core migrations
 structurally depend on it (its grants/policies on `supasheet.users` and
-`supasheet.audit_logs`). No other role exists until you add one:
+`supasheet.audit_logs`). Together with Supabase's built-in `anon` and
+`authenticated` that is usually all a project needs (see "Built-in roles"):
 
 ```sql
 -- real, nologin Postgres roles — no app-level enum wraps them, pg_roles is
@@ -24,7 +25,7 @@ grant "x-admin" to authenticator;
 -- lets PostgREST SET ROLE
 grant authenticated to "x-admin";
 
--- `to authenticated` policies still apply
+-- inherits authenticated's grants; `to authenticated` policies still apply
 supasheet.has_role (requested_role text) returns boolean -- pg_has_role(current_user, requested_role, 'member')
 supasheet.whoami () returns jsonb -- { user_id, role, current_user } — debug/UI helper
 supasheet.custom_access_token (event jsonb) returns jsonb -- the Auth Hook (see below)
@@ -33,21 +34,35 @@ supasheet.custom_access_token (event jsonb) returns jsonb -- the Auth Hook (see 
 Neither `app_permission` nor `app_role` exist — there's nothing to validate a permission
 string against, since grants are the source of truth.
 
-`supabase/seed.sql` has a commented-out, inactive reference block that
-scaffolds `"user"`/`"admin"` roles (plus a trigger to auto-assign `"user"` on
-sign-up) — uncomment it if you want those as starting points instead of
-defining your own from scratch.
-
 ## Built-in roles
 
-- `x-admin` — the only role that exists by default; super-admin, the only
-  role with broad `supasheet.users` access and the target of every
-  `pg_has_role`-based admin override. Always keep at least one x-admin.
-- Every other role (including the optional `user`/`admin` scaffolded in
-  `supabase/seed.sql`) is opt-in — nothing is auto-assigned; a new user
-  (sign-up, invite, or admin-created) starts with no role beyond the bare
-  `authenticated` every signed-in user gets, until an x-admin assigns one via
-  the Users > Security tab.
+Three roles exist on every install, all NOLOGIN and reached only through
+`authenticator`'s per-request `SET ROLE`:
+
+- `anon` (Supabase) — requests with no signed-in user. Grant to it only for
+  intentionally public data.
+- `authenticated` (Supabase) — every signed-in user. A user with no assigned
+  role runs as exactly this, and every other role is a member of it, so a
+  grant to `authenticated` means "all signed-in users". This is the default
+  target for grants.
+- `x-admin` (Supasheet) — super-admin: the only role with broad
+  `supasheet.users` access, the admin-\* edge functions, all audit logs, and
+  every `pg_has_role`-based admin override. Inherits `authenticated`'s grants,
+  so grant it only the extras. Always keep at least one x-admin.
+
+A new user (sign-up, invite, or admin-created) gets no role assigned and runs
+as `authenticated` until an x-admin assigns one via the Users > Security tab.
+Because of that, a grant to `authenticated` reaches every account that can
+sign in. Supasheet therefore ships with public sign-ups **off**
+(`enable_signup = false` in `supabase/config.toml`; the managed installer
+disables them by default too), so accounts exist only when an x-admin
+creates or invites them. Enabling sign-ups is the project owner's choice; once
+on, use a custom role for data that self-registered accounts must not see.
+
+Custom roles (below) are only needed to split signed-in users further than
+"everyone" vs "admins". `supabase/seed.sql` has a commented-out reference
+scaffold for `"user"`/`"admin"` roles (plus a trigger to auto-assign
+`"user"` on sign-up) if you want those as a starting point.
 
 ## The Custom Access Token Hook
 
@@ -64,7 +79,8 @@ Revoked from every client-reachable role — `supabase_auth_admin` only, never
 reachable via the Data API.
 
 If the role is missing/invalid, the claim is left untouched (falls back to
-plain `authenticated`, which holds no grants — safe by default).
+plain `authenticated` — the user gets exactly what is granted to every
+signed-in user, nothing more).
 
 **Role changes only take effect on the next token issuance/refresh** — an
 already-issued JWT keeps its old role until the client calls
@@ -84,18 +100,15 @@ from
   authenticated,
   service_role;
 
+-- every signed-in user (x-admin and custom roles inherit this)
 grant
 select
 ,
   insert,
-update,
-delete on table app.tickets to "x-admin";
+update on table app.tickets to authenticated;
 
-grant
-select
-,
-  insert,
-update on table app.tickets to "user";
+-- admins additionally
+grant delete on table app.tickets to "x-admin";
 
 alter table app.tickets enable row level security;
 
@@ -150,6 +163,7 @@ trustworthy for authorization.
 
 ## Custom roles
 
+Only when signed-in users need a finer split than "everyone" vs "admins".
 Just `CREATE ROLE` — there's no enum to extend first:
 
 ```sql
@@ -164,7 +178,8 @@ $$;
 grant "manager" to authenticator;
 grant authenticated to "manager";
 
--- then grant it access per resource in whichever migrations need it
+-- then grant only what it adds on top of authenticated, per resource
+grant delete on table app.tickets to "manager";
 ```
 
 New users get no role by default. To auto-assign one on sign-up, add a
@@ -180,11 +195,13 @@ include `{"role": "user"}` (or whichever role you want as the default).
 - Views (reports/widgets/charts) need only `select`. Junction tables: no
   `update` grant. Singletons: no `delete` grant.
 - Always reference `supasheet.users(id)` in FKs, never `auth.users(id)`.
-- Grants are per-resource and non-inheriting by convention — even when
-  `x-admin` should clearly have everything `user` has, write it out
-  explicitly rather than granting role membership between them. Keeps
-  `grep`ing `to "<role>"` across a migration an accurate picture of what that
-  role can do.
+- Grant what every signed-in user may do to `authenticated`, and only the
+  extras to `x-admin` or a custom role — they inherit `authenticated`'s
+  grants. The effective access of a role is its own grants plus
+  `authenticated`'s.
+- Don't create membership between other roles (`grant "manager" to
+  "agent"`, or anything into `x-admin`): `pg_has_role(..., 'member')` checks
+  would then pass for the nested role. `authenticated` is the only parent.
 - Non-grantable capabilities (audit tab, invite/ban/generate_link/select_all)
   are `pg_has_role(current_user, '<role>', 'member')` checks written directly
   where they're needed — never a lookup table.

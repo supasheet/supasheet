@@ -20,7 +20,7 @@ Views serve three roles in Supasheet, all driven by their comment JSON:
 
 ## Canonical creation pattern
 
-Always `security_invoker = true` (the caller's RLS applies), always revoke-then-grant to specific native roles:
+Always `security_invoker = true` (the caller's RLS applies), always revoke-then-grant (usually `select` to `authenticated`; `x-admin` or a custom role for restricted views):
 
 ```sql
 create view app.my_view
@@ -29,7 +29,7 @@ select ...;
 
 revoke all on app.my_view from public, anon, authenticated, service_role;
 
-grant select on app.my_view to "x-admin", "user";
+grant select on app.my_view to authenticated;
 -- grant to anon as well only for intentionally public data
 
 comment on view app.my_view is '{...}';
@@ -60,8 +60,7 @@ from
 
 grant
 select
-  on app.users to "x-admin",
-  "user";
+  on app.users to authenticated;
 ```
 
 FK constraints still point at the real table — only `query.join`, `fields.lookups`, FK dropdowns, and view joins use the replica.
