@@ -118,8 +118,8 @@ function RouteComponent() {
               {Array.from({ length: 3 }).map((_, i) => (
                 <Card key={i}>
                   <CardHeader>
-                    <div className="flex items-center gap-3">
-                      <Skeleton className="size-5 rounded-md" />
+                    <div className="flex items-start gap-3">
+                      <Skeleton className="size-5 shrink-0 rounded-md" />
                       <div className="flex-1 space-y-2">
                         <Skeleton className="h-4 w-24" />
                         <Skeleton className="h-3 w-40" />
@@ -144,8 +144,8 @@ function RouteComponent() {
                 >
                   <Card className="transition-colors hover:bg-accent/50">
                     <CardHeader>
-                      <div className="flex items-center gap-3">
-                        <span className="text-muted-foreground">
+                      <div className="flex items-start gap-3">
+                        <span className="flex shrink-0 text-muted-foreground">
                           {link.icon}
                         </span>
                         <div>

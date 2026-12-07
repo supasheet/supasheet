@@ -58,8 +58,8 @@ export function SchemaForms<S extends DatabaseSchemas>({
           >
             <Card className="h-full transition-colors hover:bg-accent/50">
               <CardHeader>
-                <div className="flex items-center gap-3">
-                  <span className="text-muted-foreground">
+                <div className="flex items-start gap-3">
+                  <span className="flex shrink-0 text-muted-foreground">
                     {meta.icon ? (
                       <DynamicIcon iconName={meta.icon} className="size-5" />
                     ) : (
