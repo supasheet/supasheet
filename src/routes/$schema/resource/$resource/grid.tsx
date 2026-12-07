@@ -35,10 +35,7 @@ import type { TableMetadata } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
 import { formatTitle } from "#/lib/format"
 import { pageTitle } from "#/lib/page-title"
-import {
-  resourceActionsQueryOptions,
-  resourceDataQueryOptions,
-} from "#/lib/supabase/data/resource"
+import { resourceDataQueryOptions } from "#/lib/supabase/data/resource"
 
 export const Route = createFileRoute("/$schema/resource/$resource/grid")({
   beforeLoad: ({ context, params: { schema, resource } }) => {
@@ -76,10 +73,6 @@ export const Route = createFileRoute("/$schema/resource/$resource/grid")({
           )
         )
       ),
-      staleTime: "static",
-    })
-    context.queryClient.query({
-      ...resourceActionsQueryOptions(schema, resource),
       staleTime: "static",
     })
   },
@@ -214,7 +207,7 @@ function RouteComponent() {
           meta={meta}
           currentViewId="grid"
         />
-        {canInsert && (
+        {isTable && canInsert && (
           <ResourceActions
             schema={schema}
             resource={resource}

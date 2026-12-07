@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react"
 
 import { useStore } from "@tanstack/react-form"
-import { useQuery } from "@tanstack/react-query"
 
 import {
   Combobox,
@@ -17,15 +16,15 @@ import {
   ItemDescription,
   ItemTitle,
 } from "#/components/ui/item"
-import type { ColumnFilterItem } from "#/lib/data-table-types"
 import type { LookupConfig, Relationship } from "#/lib/database-meta.types"
-import { resourceDataQueryOptions } from "#/lib/supabase/data/resource"
 import type { FieldProps } from "#/types/fields"
 
 import type { ResourceFormApi } from "../form-hook"
 import { useFieldContext } from "../form-hook"
-
-type JoinConfig = { table: string; on: string; columns: string[] }
+import {
+  type ForeignJoinConfig,
+  useForeignRecords,
+} from "./use-foreign-records"
 
 export function ForeignDataCombobox({
   columnMetadata,
@@ -36,13 +35,12 @@ export function ForeignDataCombobox({
   onRecordSelect,
 }: FieldProps & {
   relationship: Relationship
-  joinConfig: JoinConfig
+  joinConfig: ForeignJoinConfig
   behavior?: LookupConfig
   form?: ResourceFormApi
   onRecordSelect?: (record: Record<string, unknown>) => void
 }) {
   const field = useFieldContext<unknown>()
-  const displayColumn = joinConfig.columns[0]
 
   // Watch filter dependencies reactively
   const filterRules = behavior?.filter ?? []
@@ -78,42 +76,12 @@ export function ForeignDataCombobox({
     }
   }, [watchedValues])
 
-  // Build dynamic filters from filter rules
-  const dynamicFilters = filterRules
-    .filter(
-      (r) =>
-        watchedValues[r.source_column] != null &&
-        watchedValues[r.source_column] !== ""
-    )
-    .map((r, index): ColumnFilterItem => ({
-      id: r.target_column,
-      variant: "text",
-      operator: "eq",
-      value: String(watchedValues[r.source_column]),
-      filterId: `${r.target_column}-${index}`,
-    }))
-
-  // Build select columns: PK + join display columns + fill source columns
-  const fillSourceColumns = behavior?.fill?.map((r) => r.target_column) ?? []
-  const selectColumns = [
-    relationship.target_column_name,
-    ...joinConfig.columns.filter((c) => c !== relationship.target_column_name),
-    ...fillSourceColumns.filter(
-      (c) =>
-        c !== relationship.target_column_name && !joinConfig.columns.includes(c)
-    ),
-  ]
-
-  const { data } = useQuery(
-    resourceDataQueryOptions(
-      relationship.target_table_schema,
-      relationship.target_table_name,
-      { select: selectColumns },
-      { page: 1, perPage: 100, filters: dynamicFilters }
-    )
-  )
-
-  const records: Record<string, unknown>[] = data?.result ?? []
+  const { records, displayColumn } = useForeignRecords({
+    relationship,
+    joinConfig,
+    behavior,
+    values: watchedValues,
+  })
 
   const selectedRecord =
     records.find(

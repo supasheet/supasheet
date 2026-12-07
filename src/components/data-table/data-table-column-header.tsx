@@ -40,21 +40,25 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
 
   return (
     <Subscribe
-      source={column.table.store}
-      selector={(state) => ({
-        isVisible: state.columnVisibility[column.id] !== false,
-        sortDirection: getSortDirection(state.sorting, column.id),
-      })}
+      source={column.table.atoms.columnVisibility}
+      selector={(visibility) => visibility[column.id] !== false}
     >
-      {(headerState) => (
-        <DataTableColumnHeaderMenu
-          column={column}
-          label={label}
-          className={className}
-          isVisible={headerState.isVisible}
-          sortDirection={headerState.sortDirection}
-          {...props}
-        />
+      {(isVisible) => (
+        <Subscribe
+          source={column.table.atoms.sorting}
+          selector={(sorting) => getSortDirection(sorting, column.id)}
+        >
+          {(sortDirection) => (
+            <DataTableColumnHeaderMenu
+              column={column}
+              label={label}
+              className={className}
+              isVisible={isVisible}
+              sortDirection={sortDirection}
+              {...props}
+            />
+          )}
+        </Subscribe>
       )}
     </Subscribe>
   )

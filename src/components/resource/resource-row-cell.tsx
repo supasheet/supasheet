@@ -3,7 +3,6 @@ import { memo, useMemo } from "react"
 import { ArrowUpRightIcon } from "lucide-react"
 
 import { getColumnMetadata } from "#/lib/columns"
-import type { DataTableRow } from "#/lib/data-table-types"
 import type {
   ColumnSchema,
   Relationship,
@@ -19,11 +18,11 @@ import { ArrayCell } from "./cells/array-cell"
 import { DetailRecordTrigger } from "./sheet/detail-record-trigger"
 
 export const ResourceRowCell = memo(function ({
-  row,
+  record,
   columnSchema,
   resourceSchema,
 }: {
-  row: DataTableRow<ResourceDataSchema>
+  record: ResourceDataSchema
   columnSchema: ColumnSchema
   resourceSchema: ResourceSchema
 }) {
@@ -52,11 +51,11 @@ export const ResourceRowCell = memo(function ({
     [tableSchema?.relationships, columnSchema.name]
   )
 
-  const value = row.original?.[columnSchema.name]
+  const value = record?.[columnSchema.name]
 
   if (joinConfig) {
     const embedKey = joinConfig.alias ?? joinConfig.table
-    const joinedObj = row.original?.[embedKey] as
+    const joinedObj = record?.[embedKey] as
       | Record<string, unknown>
       | null
       | undefined
@@ -102,7 +101,7 @@ export const ResourceRowCell = memo(function ({
             <ArrowUpRightIcon />
           </DetailRecordTrigger>
           <span>
-            {row.original?.[relationship.source_column_name]?.toString() || ""}
+            {record?.[relationship.source_column_name]?.toString() || ""}
           </span>
         </>
       ) : columnData.isArray ? (

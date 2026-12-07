@@ -6,9 +6,9 @@ import { toast } from "sonner"
 
 import { DataTable } from "#/components/data-table/data-table"
 import { DataTableAdvancedToolbar } from "#/components/data-table/data-table-advanced-toolbar"
-import { DataTableBulkActions } from "#/components/data-table/data-table-bulk-actions"
 import { DataTableExportButton } from "#/components/data-table/data-table-export-button"
 import { DataTableFilterMenu } from "#/components/data-table/data-table-filter-menu"
+import { DataTableSelectionBar } from "#/components/data-table/data-table-selection-bar"
 import { DataTableSortMenu } from "#/components/data-table/data-table-sort-menu"
 import { useDataTable } from "#/hooks/use-data-table"
 import { useHasRole } from "#/hooks/use-permissions"
@@ -63,17 +63,17 @@ export function UsersTable({
   }
 
   return (
-    <DataTable
-      table={table}
-      actionBar={
-        <DataTableBulkActions
-          table={table}
-          filename="users"
-          onDelete={canDelete ? handleDelete : undefined}
-        />
-      }
-    >
-      <DataTableAdvancedToolbar table={table}>
+    <DataTable table={table}>
+      <DataTableAdvancedToolbar
+        table={table}
+        selectionBar={
+          <DataTableSelectionBar
+            table={table}
+            filename="users"
+            onDelete={canDelete ? handleDelete : undefined}
+          />
+        }
+      >
         <div className="flex flex-1 items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <DataTableFilterMenu table={table} />

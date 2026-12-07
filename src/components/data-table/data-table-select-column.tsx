@@ -58,7 +58,7 @@ interface DataTableSelectHeaderProps<TData extends RowData> extends Pick<
   debug?: boolean
 }
 
-function DataTableSelectHeader<TData extends RowData>({
+export function DataTableSelectHeader<TData extends RowData>({
   table,
   debug,
 }: DataTableSelectHeaderProps<TData>) {
@@ -92,7 +92,7 @@ interface DataTableSelectCellProps<TData extends RowData> extends Pick<
   debug?: boolean
 }
 
-function DataTableSelectCell<TData extends RowData>({
+export function DataTableSelectCell<TData extends RowData>({
   row,
   debug,
 }: DataTableSelectCellProps<TData>) {

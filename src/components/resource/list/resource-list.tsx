@@ -6,10 +6,10 @@ import { Subscribe } from "@tanstack/react-table"
 import { toast } from "sonner"
 
 import { DataTableAdvancedToolbar } from "#/components/data-table/data-table-advanced-toolbar"
-import { DataTableBulkActions } from "#/components/data-table/data-table-bulk-actions"
 import { DataTableExportButton } from "#/components/data-table/data-table-export-button"
 import { DataTableFilterMenu } from "#/components/data-table/data-table-filter-menu"
 import { DataTablePagination } from "#/components/data-table/data-table-pagination"
+import { DataTableSelectionBar } from "#/components/data-table/data-table-selection-bar"
 import { DataTableSortMenu } from "#/components/data-table/data-table-sort-menu"
 import { useDataTable } from "#/hooks/use-data-table"
 import { useHasPermission } from "#/hooks/use-permissions"
@@ -23,8 +23,8 @@ import type {
 import { isTableSchema } from "#/lib/database-meta.types"
 import { deleteBulkResourceMutationOptions } from "#/lib/supabase/data/resource"
 
+import { getResourceDataColumns } from "../resource-data-columns"
 import { ResourceFilterPresets } from "../resource-filter-presets"
-import { getResourceTableColumns } from "../resource-table-columns"
 import { ResourceListEmpty } from "./resource-list-empty"
 import { ResourceListRow } from "./resource-list-row"
 
@@ -81,7 +81,7 @@ export function ResourceList({
   }
 
   const columns = useMemo(
-    () => getResourceTableColumns({ columnsSchema, resourceSchema }),
+    () => getResourceDataColumns({ columnsSchema, resourceSchema }),
     [columnsSchema, resourceSchema]
   )
 
@@ -97,7 +97,17 @@ export function ResourceList({
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
-      <DataTableAdvancedToolbar table={table} hideViewOptions>
+      <DataTableAdvancedToolbar
+        table={table}
+        hideViewOptions
+        selectionBar={
+          <DataTableSelectionBar
+            table={table}
+            filename={resource}
+            onDelete={canDelete ? handleDelete : undefined}
+          />
+        }
+      >
         <div className="flex flex-1 items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <ResourceFilterPresets
@@ -110,11 +120,6 @@ export function ResourceList({
           <DataTableExportButton table={table} filename={resource} />
         </div>
       </DataTableAdvancedToolbar>
-      <DataTableBulkActions
-        table={table}
-        filename={resource}
-        onDelete={canDelete ? handleDelete : undefined}
-      />
       {rows.length === 0 ? (
         <ResourceListEmpty />
       ) : (

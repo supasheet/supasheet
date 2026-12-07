@@ -28,19 +28,16 @@ import {
   getAriaSort,
   getColumnPinningStyle,
   getColumnSizingStyle,
-  getVisibleSelectedRows,
 } from "#/lib/data-table-utils"
 
 interface DataTableProps<
   TData extends RowData,
 > extends React.ComponentProps<"div"> {
   table: ReactTable<DataTableFeatures, TData, unknown>
-  actionBar?: React.ReactNode
 }
 
 export function DataTable<TData extends RowData>({
   table,
-  actionBar,
   children,
   className,
   "aria-label": ariaLabel,
@@ -67,12 +64,7 @@ export function DataTable<TData extends RowData>({
           <DataTableBody table={table} />
         </DataTableLayout>
       </div>
-      <div className="flex flex-col gap-2.5">
-        <DataTablePagination table={table} />
-        {actionBar ? (
-          <DataTableActionBar table={table} actionBar={actionBar} />
-        ) : null}
-      </div>
+      <DataTablePagination table={table} />
     </div>
   )
 }
@@ -235,24 +227,25 @@ function DataTableBody<TData extends RowData>({
   return (
     <TableBody>
       {rows.map((row) => (
-        <DataTableRow key={row.id} row={row} />
+        <DataTableRow key={row.id} table={table} row={row} />
       ))}
     </TableBody>
   )
 }
 
 interface DataTableRowProps<TData extends RowData> {
+  table: ReactTable<DataTableFeatures, TData, unknown>
   row: Row<DataTableFeatures, TData>
 }
 
 const DataTableRow = React.memo(DataTableRowImpl) as typeof DataTableRowImpl
 
 function DataTableRowImpl<TData extends RowData>({
+  table,
   row,
 }: DataTableRowProps<TData>) {
   return (
-    <Subscribe
-      source={row.table.store}
+    <table.Subscribe
       selector={(state) => ({
         columnOrder: state.columnOrder,
         columnPinning: state.columnPinning,
@@ -274,7 +267,7 @@ function DataTableRowImpl<TData extends RowData>({
           ))}
         </TableRow>
       )}
-    </Subscribe>
+    </table.Subscribe>
   )
 }
 
@@ -296,22 +289,6 @@ function DataTableCellImpl<TData extends RowData>({
     >
       <FlexRender cell={cell} />
     </TableCell>
-  )
-}
-
-interface DataTableActionBarProps<TData extends RowData> {
-  table: ReactTable<DataTableFeatures, TData, unknown>
-  actionBar: React.ReactNode
-}
-
-function DataTableActionBar<TData extends RowData>({
-  table,
-  actionBar,
-}: DataTableActionBarProps<TData>) {
-  return (
-    <table.Subscribe selector={() => getVisibleSelectedRows(table).length > 0}>
-      {(hasVisibleSelectedRows) => (hasVisibleSelectedRows ? actionBar : null)}
-    </table.Subscribe>
   )
 }
 

@@ -12,8 +12,8 @@ A table's `COMMENT` is a JSON object that configures its entire UI: sidebar visi
   "icon": "Ticket", // Lucide React icon name
   "collapsible_group": "Support", // sidebar collapsible section this resource is grouped under
   "singleton": false, // true = settings-style single record
-  "inline_form": false, // true = this table's own top-level views (table/grid/kanban/...) open records in the sheet overlay instead of the full detail page. Does NOT affect detail-page tabs — those always use the overlay regardless.
-  "primary_view": "kanban", // id of default view (omit = sheet/table view)
+  "inline_form": false, // true = this table's own top-level views (grid/kanban/...) open records in the sheet overlay instead of the full detail page. Does NOT affect detail-page tabs — those always use the overlay regardless.
+  "primary_view": "kanban", // id of a `views` entry to open by default (omit = the built-in grid view)
   "views": [/* ViewLayout[] */],
   "filter_presets": [/* FilterPreset[] */],
   "links": [/* ResourceLink[] */],
@@ -199,7 +199,8 @@ See `demo.tasks` (`"detail": {"timelines": ["task_events"]}`) + `demo.task_event
 ## Special table modes
 
 - **Singleton**: `"singleton": true` — UI opens the single row directly (settings tables). Don't grant/permit `:delete`.
-- **Inline form**: `"inline_form": true` — governs _only_ this table's own top-level views (table/grid/kanban/calendar/gallery/list/tree): records there open in the same-page sheet overlay instead of navigating to the full detail page. It has no effect on detail-page tabs — any FK-related table renders as a tab on its parent's detail page automatically (independent of `inline_form`), and rows inside a detail-page tab _always_ open in the sheet overlay by design, `inline_form` or not.
+- **Inline form**: `"inline_form": true` — governs _only_ this table's own top-level views (grid/kanban/calendar/gallery/list/tree): records there open in the same-page sheet overlay instead of navigating to the full detail page. It has no effect on detail-page tabs — any FK-related table renders as a tab on its parent's detail page automatically (independent of `inline_form`), and rows inside a detail-page tab _always_ open in the sheet overlay by design, `inline_form` or not.
+- **Grid view** (built-in default): every row has a checkbox (bulk export/delete), a detail icon and a ⋯ menu of the table's row actions. Users with `UPDATE` edit cells inline: double-click (or Enter) opens an input, number, dropdown (enum), native date/time, or foreign-key picker (honours `fields.lookups` filter/fill); booleans and ratings change with one click. Primary keys, generated/non-updatable columns, arrays, json, rich text, files and avatars stay read-only there, as does every column of a view.
   `"display": "none"` is a separate, unrelated flag (hides the table from the sidebar). The two are commonly combined for junction/line-item tables — hide it from the sidebar, and if it's ever reached directly (e.g. by URL) keep interactions lightweight — but neither implies the other. See `demo.invoice_items`, `demo.project_members`.
 
 ## Gotchas

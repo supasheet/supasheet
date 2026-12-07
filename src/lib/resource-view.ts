@@ -7,7 +7,6 @@ import {
   ListIcon,
   ListTreeIcon,
   SquareKanbanIcon,
-  TableIcon,
 } from "lucide-react"
 
 import type {
@@ -81,14 +80,8 @@ export function resolvePrimaryViewTarget<S extends DatabaseSchemas>(
     : undefined
 
   if (primaryView) return resolveMetaViewTarget(schema, resource, primaryView)
-  if (primary === "grid") {
-    return {
-      to: "/$schema/resource/$resource/grid" as const,
-      params: { schema, resource },
-    }
-  }
   return {
-    to: "/$schema/resource/$resource/table" as const,
+    to: "/$schema/resource/$resource/grid" as const,
     params: { schema, resource },
   }
 }
@@ -107,16 +100,6 @@ export function getAvailableViews<S extends DatabaseSchemas>(
   meta: TableMetadata
 ): AvailableView[] {
   const builtIn: AvailableView[] = [
-    {
-      id: "table",
-      label: "Table View",
-      icon: TableIcon,
-      target: {
-        to: "/$schema/resource/$resource/table" as const,
-        params: { schema, resource },
-      },
-      builtIn: true,
-    },
     {
       id: "grid",
       label: "Grid View",

@@ -21,7 +21,6 @@ import {
   SelectValue,
 } from "#/components/ui/select"
 import type { DataTableFeatures } from "#/lib/data-table-features"
-import { getVisibleSelectedRows } from "#/lib/data-table-utils"
 
 interface DataTablePaginationProps<
   TData extends RowData,
@@ -41,17 +40,13 @@ export function DataTablePagination<TData extends RowData>({
       selector={(state) => ({
         pageIndex: state.pagination.pageIndex,
         pageSize: state.pagination.pageSize,
-        selectedRowCount: table.getSelectedRowIds().length,
-        visibleSelectedRowCount: getVisibleSelectedRows(table).length,
       })}
     >
-      {({ pageIndex, pageSize, selectedRowCount, visibleSelectedRowCount }) => (
+      {({ pageIndex, pageSize }) => (
         <DataTablePaginationContent
           table={table}
           pageIndex={pageIndex}
           pageSize={pageSize}
-          selectedRowCount={selectedRowCount}
-          visibleSelectedRowCount={visibleSelectedRowCount}
           pageSizeOptions={pageSizeOptions}
           className={className}
           {...props}
@@ -67,8 +62,6 @@ interface DataTablePaginationContentProps<
   table: ReactTable<DataTableFeatures, TData, unknown>
   pageIndex: number
   pageSize: number
-  selectedRowCount: number
-  visibleSelectedRowCount: number
   pageSizeOptions: number[]
 }
 
@@ -76,8 +69,6 @@ function DataTablePaginationContent<TData extends RowData>({
   table,
   pageIndex,
   pageSize,
-  selectedRowCount,
-  visibleSelectedRowCount,
   pageSizeOptions,
   className,
   ...props
@@ -87,66 +78,45 @@ function DataTablePaginationContent<TData extends RowData>({
   const canPreviousPage = table.getCanPreviousPage()
   const canNextPage = table.getCanNextPage()
   const dir = useDirection()
-  // Only tables that render a selection column have anything to report.
-  const hasSelection = table
-    .getAllLeafColumns()
-    .some((column) => column.id === "select")
 
   return (
     <div
       data-slot="data-table-pagination"
       className={cn(
         "flex w-full items-center justify-between gap-2 overflow-auto p-1 sm:gap-8",
-        !hasSelection && "justify-end",
         className
       )}
       {...props}
     >
-      {hasSelection ? (
-        <div
-          role="status"
-          className="flex-1 text-sm whitespace-nowrap text-muted-foreground"
+      <div className="flex items-center gap-2">
+        <p
+          id={pageSizeLabelId}
+          className="hidden text-sm font-medium whitespace-nowrap sm:block"
         >
-          {selectedRowCount}{" "}
-          <span className="hidden sm:inline">
-            {selectedRowCount === 1 ? "row" : "rows"}{" "}
-          </span>
-          selected
-          {selectedRowCount > visibleSelectedRowCount
-            ? ` (${selectedRowCount - visibleSelectedRowCount} not shown)`
-            : ""}
-          <span className="hidden sm:inline">.</span>
-        </div>
-      ) : null}
+          Rows per page
+        </p>
+        <Select
+          value={`${pageSize}`}
+          onValueChange={(value) => {
+            if (value == null) return
+            table.setPageSize(Number(value))
+          }}
+        >
+          <SelectTrigger aria-labelledby={pageSizeLabelId} className="w-18">
+            <SelectValue placeholder={pageSize} />
+          </SelectTrigger>
+          <SelectContent side="top" dir={dir}>
+            <SelectGroup>
+              {pageSizeOptions.map((pageSize) => (
+                <SelectItem key={pageSize} value={`${pageSize}`}>
+                  {pageSize}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </div>
       <div className="flex items-center gap-2 sm:gap-6 lg:gap-8">
-        <div className="flex items-center gap-2">
-          <p
-            id={pageSizeLabelId}
-            className="hidden text-sm font-medium whitespace-nowrap sm:block"
-          >
-            Rows per page
-          </p>
-          <Select
-            value={`${pageSize}`}
-            onValueChange={(value) => {
-              if (value == null) return
-              table.setPageSize(Number(value))
-            }}
-          >
-            <SelectTrigger aria-labelledby={pageSizeLabelId} className="w-18">
-              <SelectValue placeholder={pageSize} />
-            </SelectTrigger>
-            <SelectContent side="top" dir={dir}>
-              <SelectGroup>
-                {pageSizeOptions.map((pageSize) => (
-                  <SelectItem key={pageSize} value={`${pageSize}`}>
-                    {pageSize}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
         <div
           role="status"
           className="flex items-center justify-center text-sm font-medium whitespace-nowrap"

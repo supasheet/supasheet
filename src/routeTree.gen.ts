@@ -53,7 +53,6 @@ import { Route as SchemaResourceResourceDefinitionRouteImport } from './routes/$
 import { Route as SchemaResourceResourceGridRouteImport } from './routes/$schema/resource/$resource/grid'
 import { Route as SchemaResourceResourceNewRouteImport } from './routes/$schema/resource/$resource/new'
 import { Route as SchemaResourceResourceSingleRouteImport } from './routes/$schema/resource/$resource/single'
-import { Route as SchemaResourceResourceTableRouteImport } from './routes/$schema/resource/$resource/table'
 import { Route as SchemaTemplateTemplateIndexRouteImport } from './routes/$schema/template/$template/index'
 import { Route as CoreUsersUserIdIndexRouteImport } from './routes/core/users/$userId/index'
 import { Route as CoreUsersUserIdDangerRouteImport } from './routes/core/users/$userId/danger'
@@ -68,7 +67,6 @@ import { Route as SchemaResourceResourceGanttGanttIdRouteImport } from './routes
 import { Route as SchemaResourceResourceGridSheetRouteImport } from './routes/$schema/resource/$resource/grid.sheet'
 import { Route as SchemaResourceResourceKanbanKanbanIdRouteImport } from './routes/$schema/resource/$resource/kanban/$kanbanId'
 import { Route as SchemaResourceResourceListListIdRouteImport } from './routes/$schema/resource/$resource/list/$listId'
-import { Route as SchemaResourceResourceTableSheetRouteImport } from './routes/$schema/resource/$resource/table.sheet'
 import { Route as SchemaResourceResourceTreeTreeIdRouteImport } from './routes/$schema/resource/$resource/tree/$treeId'
 import { Route as SchemaResourceResourceResourceIdDetailIndexRouteImport } from './routes/$schema/resource/$resource/$resourceId/detail.index'
 import { Route as SchemaResourceResourceResourceIdDetailTabRouteImport } from './routes/$schema/resource/$resource/$resourceId/detail.$tab'
@@ -308,12 +306,6 @@ const SchemaResourceResourceSingleRoute =
     path: '/single',
     getParentRoute: () => SchemaResourceResourceRouteRoute,
   } as any)
-const SchemaResourceResourceTableRoute =
-  SchemaResourceResourceTableRouteImport.update({
-    id: '/table',
-    path: '/table',
-    getParentRoute: () => SchemaResourceResourceRouteRoute,
-  } as any)
 const SchemaTemplateTemplateIndexRoute =
   SchemaTemplateTemplateIndexRouteImport.update({
     id: '/template/$template/',
@@ -393,12 +385,6 @@ const SchemaResourceResourceListListIdRoute =
     id: '/list/$listId',
     path: '/list/$listId',
     getParentRoute: () => SchemaResourceResourceRouteRoute,
-  } as any)
-const SchemaResourceResourceTableSheetRoute =
-  SchemaResourceResourceTableSheetRouteImport.update({
-    id: '/sheet',
-    path: '/sheet',
-    getParentRoute: () => SchemaResourceResourceTableRoute,
   } as any)
 const SchemaResourceResourceTreeTreeIdRoute =
   SchemaResourceResourceTreeTreeIdRouteImport.update({
@@ -510,7 +496,6 @@ export interface FileRoutesByFullPath {
   '/$schema/resource/$resource/grid': typeof SchemaResourceResourceGridRouteWithChildren
   '/$schema/resource/$resource/new': typeof SchemaResourceResourceNewRoute
   '/$schema/resource/$resource/single': typeof SchemaResourceResourceSingleRoute
-  '/$schema/resource/$resource/table': typeof SchemaResourceResourceTableRouteWithChildren
   '/core/users/$userId/danger': typeof CoreUsersUserIdDangerRoute
   '/core/users/$userId/edit': typeof CoreUsersUserIdEditRoute
   '/core/users/$userId/security': typeof CoreUsersUserIdSecurityRoute
@@ -527,7 +512,6 @@ export interface FileRoutesByFullPath {
   '/$schema/resource/$resource/grid/sheet': typeof SchemaResourceResourceGridSheetRoute
   '/$schema/resource/$resource/kanban/$kanbanId': typeof SchemaResourceResourceKanbanKanbanIdRouteWithChildren
   '/$schema/resource/$resource/list/$listId': typeof SchemaResourceResourceListListIdRouteWithChildren
-  '/$schema/resource/$resource/table/sheet': typeof SchemaResourceResourceTableSheetRoute
   '/$schema/resource/$resource/tree/$treeId': typeof SchemaResourceResourceTreeTreeIdRouteWithChildren
   '/$schema/resource/$resource/$resourceId/detail/$tab': typeof SchemaResourceResourceResourceIdDetailTabRouteWithChildren
   '/$schema/resource/$resource/$resourceId/detail/sheet': typeof SchemaResourceResourceResourceIdDetailSheetRoute
@@ -576,7 +560,6 @@ export interface FileRoutesByTo {
   '/$schema/resource/$resource/grid': typeof SchemaResourceResourceGridRouteWithChildren
   '/$schema/resource/$resource/new': typeof SchemaResourceResourceNewRoute
   '/$schema/resource/$resource/single': typeof SchemaResourceResourceSingleRoute
-  '/$schema/resource/$resource/table': typeof SchemaResourceResourceTableRouteWithChildren
   '/core/users/$userId/danger': typeof CoreUsersUserIdDangerRoute
   '/core/users/$userId/edit': typeof CoreUsersUserIdEditRoute
   '/core/users/$userId/security': typeof CoreUsersUserIdSecurityRoute
@@ -592,7 +575,6 @@ export interface FileRoutesByTo {
   '/$schema/resource/$resource/grid/sheet': typeof SchemaResourceResourceGridSheetRoute
   '/$schema/resource/$resource/kanban/$kanbanId': typeof SchemaResourceResourceKanbanKanbanIdRouteWithChildren
   '/$schema/resource/$resource/list/$listId': typeof SchemaResourceResourceListListIdRouteWithChildren
-  '/$schema/resource/$resource/table/sheet': typeof SchemaResourceResourceTableSheetRoute
   '/$schema/resource/$resource/tree/$treeId': typeof SchemaResourceResourceTreeTreeIdRouteWithChildren
   '/$schema/resource/$resource/$resourceId/detail/$tab': typeof SchemaResourceResourceResourceIdDetailTabRouteWithChildren
   '/$schema/resource/$resource/$resourceId/detail/sheet': typeof SchemaResourceResourceResourceIdDetailSheetRoute
@@ -649,7 +631,6 @@ export interface FileRoutesById {
   '/$schema/resource/$resource/grid': typeof SchemaResourceResourceGridRouteWithChildren
   '/$schema/resource/$resource/new': typeof SchemaResourceResourceNewRoute
   '/$schema/resource/$resource/single': typeof SchemaResourceResourceSingleRoute
-  '/$schema/resource/$resource/table': typeof SchemaResourceResourceTableRouteWithChildren
   '/core/users/$userId/danger': typeof CoreUsersUserIdDangerRoute
   '/core/users/$userId/edit': typeof CoreUsersUserIdEditRoute
   '/core/users/$userId/security': typeof CoreUsersUserIdSecurityRoute
@@ -666,7 +647,6 @@ export interface FileRoutesById {
   '/$schema/resource/$resource/grid/sheet': typeof SchemaResourceResourceGridSheetRoute
   '/$schema/resource/$resource/kanban/$kanbanId': typeof SchemaResourceResourceKanbanKanbanIdRouteWithChildren
   '/$schema/resource/$resource/list/$listId': typeof SchemaResourceResourceListListIdRouteWithChildren
-  '/$schema/resource/$resource/table/sheet': typeof SchemaResourceResourceTableSheetRoute
   '/$schema/resource/$resource/tree/$treeId': typeof SchemaResourceResourceTreeTreeIdRouteWithChildren
   '/$schema/resource/$resource/$resourceId/detail/$tab': typeof SchemaResourceResourceResourceIdDetailTabRouteWithChildren
   '/$schema/resource/$resource/$resourceId/detail/sheet': typeof SchemaResourceResourceResourceIdDetailSheetRoute
@@ -724,7 +704,6 @@ export interface FileRouteTypes {
     | '/$schema/resource/$resource/grid'
     | '/$schema/resource/$resource/new'
     | '/$schema/resource/$resource/single'
-    | '/$schema/resource/$resource/table'
     | '/core/users/$userId/danger'
     | '/core/users/$userId/edit'
     | '/core/users/$userId/security'
@@ -741,7 +720,6 @@ export interface FileRouteTypes {
     | '/$schema/resource/$resource/grid/sheet'
     | '/$schema/resource/$resource/kanban/$kanbanId'
     | '/$schema/resource/$resource/list/$listId'
-    | '/$schema/resource/$resource/table/sheet'
     | '/$schema/resource/$resource/tree/$treeId'
     | '/$schema/resource/$resource/$resourceId/detail/$tab'
     | '/$schema/resource/$resource/$resourceId/detail/sheet'
@@ -790,7 +768,6 @@ export interface FileRouteTypes {
     | '/$schema/resource/$resource/grid'
     | '/$schema/resource/$resource/new'
     | '/$schema/resource/$resource/single'
-    | '/$schema/resource/$resource/table'
     | '/core/users/$userId/danger'
     | '/core/users/$userId/edit'
     | '/core/users/$userId/security'
@@ -806,7 +783,6 @@ export interface FileRouteTypes {
     | '/$schema/resource/$resource/grid/sheet'
     | '/$schema/resource/$resource/kanban/$kanbanId'
     | '/$schema/resource/$resource/list/$listId'
-    | '/$schema/resource/$resource/table/sheet'
     | '/$schema/resource/$resource/tree/$treeId'
     | '/$schema/resource/$resource/$resourceId/detail/$tab'
     | '/$schema/resource/$resource/$resourceId/detail/sheet'
@@ -862,7 +838,6 @@ export interface FileRouteTypes {
     | '/$schema/resource/$resource/grid'
     | '/$schema/resource/$resource/new'
     | '/$schema/resource/$resource/single'
-    | '/$schema/resource/$resource/table'
     | '/core/users/$userId/danger'
     | '/core/users/$userId/edit'
     | '/core/users/$userId/security'
@@ -879,7 +854,6 @@ export interface FileRouteTypes {
     | '/$schema/resource/$resource/grid/sheet'
     | '/$schema/resource/$resource/kanban/$kanbanId'
     | '/$schema/resource/$resource/list/$listId'
-    | '/$schema/resource/$resource/table/sheet'
     | '/$schema/resource/$resource/tree/$treeId'
     | '/$schema/resource/$resource/$resourceId/detail/$tab'
     | '/$schema/resource/$resource/$resourceId/detail/sheet'
@@ -1213,13 +1187,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchemaResourceResourceSingleRouteImport
       parentRoute: typeof SchemaResourceResourceRouteRoute
     }
-    '/$schema/resource/$resource/table': {
-      id: '/$schema/resource/$resource/table'
-      path: '/table'
-      fullPath: '/$schema/resource/$resource/table'
-      preLoaderRoute: typeof SchemaResourceResourceTableRouteImport
-      parentRoute: typeof SchemaResourceResourceRouteRoute
-    }
     '/$schema/template/$template/': {
       id: '/$schema/template/$template/'
       path: '/template/$template'
@@ -1318,13 +1285,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchemaResourceResourceListListIdRouteImport
       parentRoute: typeof SchemaResourceResourceRouteRoute
     }
-    '/$schema/resource/$resource/table/sheet': {
-      id: '/$schema/resource/$resource/table/sheet'
-      path: '/sheet'
-      fullPath: '/$schema/resource/$resource/table/sheet'
-      preLoaderRoute: typeof SchemaResourceResourceTableSheetRouteImport
-      parentRoute: typeof SchemaResourceResourceTableRoute
-    }
     '/$schema/resource/$resource/tree/$treeId': {
       id: '/$schema/resource/$resource/tree/$treeId'
       path: '/tree/$treeId'
@@ -1417,21 +1377,6 @@ const SchemaResourceResourceGridRouteChildren: SchemaResourceResourceGridRouteCh
 const SchemaResourceResourceGridRouteWithChildren =
   SchemaResourceResourceGridRoute._addFileChildren(
     SchemaResourceResourceGridRouteChildren,
-  )
-
-interface SchemaResourceResourceTableRouteChildren {
-  SchemaResourceResourceTableSheetRoute: typeof SchemaResourceResourceTableSheetRoute
-}
-
-const SchemaResourceResourceTableRouteChildren: SchemaResourceResourceTableRouteChildren =
-  {
-    SchemaResourceResourceTableSheetRoute:
-      SchemaResourceResourceTableSheetRoute,
-  }
-
-const SchemaResourceResourceTableRouteWithChildren =
-  SchemaResourceResourceTableRoute._addFileChildren(
-    SchemaResourceResourceTableRouteChildren,
   )
 
 interface SchemaResourceResourceResourceIdDetailTabRouteChildren {
@@ -1565,7 +1510,6 @@ interface SchemaResourceResourceRouteRouteChildren {
   SchemaResourceResourceGridRoute: typeof SchemaResourceResourceGridRouteWithChildren
   SchemaResourceResourceNewRoute: typeof SchemaResourceResourceNewRoute
   SchemaResourceResourceSingleRoute: typeof SchemaResourceResourceSingleRoute
-  SchemaResourceResourceTableRoute: typeof SchemaResourceResourceTableRouteWithChildren
   SchemaResourceResourceIndexRoute: typeof SchemaResourceResourceIndexRoute
   SchemaResourceResourceResourceIdAuditRoute: typeof SchemaResourceResourceResourceIdAuditRoute
   SchemaResourceResourceResourceIdCommentRoute: typeof SchemaResourceResourceResourceIdCommentRoute
@@ -1586,8 +1530,6 @@ const SchemaResourceResourceRouteRouteChildren: SchemaResourceResourceRouteRoute
       SchemaResourceResourceGridRouteWithChildren,
     SchemaResourceResourceNewRoute: SchemaResourceResourceNewRoute,
     SchemaResourceResourceSingleRoute: SchemaResourceResourceSingleRoute,
-    SchemaResourceResourceTableRoute:
-      SchemaResourceResourceTableRouteWithChildren,
     SchemaResourceResourceIndexRoute: SchemaResourceResourceIndexRoute,
     SchemaResourceResourceResourceIdAuditRoute:
       SchemaResourceResourceResourceIdAuditRoute,

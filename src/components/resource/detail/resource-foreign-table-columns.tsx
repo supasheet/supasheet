@@ -108,7 +108,7 @@ export function getResourceForeignTableColumns({
         ),
         cell: ({ row }: { row: DataTableRow<ResourceDataSchema> }) => (
           <ResourceRowCell
-            row={row}
+            record={row.original}
             columnSchema={c}
             resourceSchema={resourceSchema}
           />

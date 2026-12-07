@@ -12,8 +12,8 @@ import { toast } from "sonner"
 
 import { DataTable } from "#/components/data-table/data-table"
 import { DataTableAdvancedToolbar } from "#/components/data-table/data-table-advanced-toolbar"
-import { DataTableBulkActions } from "#/components/data-table/data-table-bulk-actions"
 import { DataTableFilterMenu } from "#/components/data-table/data-table-filter-menu"
+import { DataTableSelectionBar } from "#/components/data-table/data-table-selection-bar"
 import { DataTableSortMenu } from "#/components/data-table/data-table-sort-menu"
 import { NewRecordTrigger } from "#/components/resource/sheet/new-record-trigger"
 import {
@@ -163,17 +163,19 @@ export function ResourceForeignTable({
   })()
 
   return (
-    <DataTable
-      table={tableInstance}
-      actionBar={
-        <DataTableBulkActions
-          table={tableInstance}
-          filename={table}
-          onDelete={canDelete && primaryKeys.length ? handleDelete : undefined}
-        />
-      }
-    >
-      <DataTableAdvancedToolbar table={tableInstance}>
+    <DataTable table={tableInstance}>
+      <DataTableAdvancedToolbar
+        table={tableInstance}
+        selectionBar={
+          <DataTableSelectionBar
+            table={tableInstance}
+            filename={table}
+            onDelete={
+              canDelete && primaryKeys.length ? handleDelete : undefined
+            }
+          />
+        }
+      >
         <DataTableFilterMenu table={tableInstance} />
         <DataTableSortMenu table={tableInstance} />
         {canInsert && (

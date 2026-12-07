@@ -3,7 +3,7 @@
   Supasheet
   </h1>
   <h3 align="center"><strong>Turn any Supabase project into a real business platform.</strong></h3>
-  <p>Supasheet turns any Supabase project into a real business platform - an ERP, CRM, or admin platform, driven entirely by your schema. Auto-generated CRUD, multiple data views (grid, data grid, kanban, calendar, gallery, list, tree), built-in auth with MFA, RBAC and RLS enforced natively by Supabase Postgres, configurable dashboards, charts, AI chat, SQL editor, file storage, comments, templates, and audit logs. All in one open-source React app.</p>
+  <p>Supasheet turns any Supabase project into a real business platform - an ERP, CRM, or admin platform, driven entirely by your schema. Auto-generated CRUD, multiple data views (editable grid, kanban, calendar, gallery, list, tree), built-in auth with MFA, RBAC and RLS enforced natively by Supabase Postgres, configurable dashboards, charts, AI chat, SQL editor, file storage, comments, templates, and audit logs. All in one open-source React app.</p>
   <p>Try out Supasheet demo at <a href="https://jdydxqrxntcdrxhqqmuv.supasheet.app" target="_blank">jdydxqrxntcdrxhqqmuv.supasheet.app</a></p>
 </div>
 
@@ -22,7 +22,7 @@ Use it as an internal admin panel, or as the backend and UI for a CRM, ERP modul
 - **User Management** — Create, invite, edit, and delete users via Supabase Admin API
 - **Authorization (RBAC)** — Role-based access control with user roles and role permissions
 - **Resource (CRUD)** — Auto-generated CRUD for any table, driven by Postgres schema metadata
-- **Data Views** — Grid, Data Grid, Kanban, Calendar, Gallery, List, Tree, and Single-record views per resource
+- **Data Views** — Editable Grid, Kanban, Calendar, Gallery, List, Tree, and Single-record views per resource
 - **Form Sections** — Organize create/update forms into collapsible titled sections with per-mode field visibility
 - **Conditional Fields** — Field visibility, required state, and read-only state driven by other field values
 - **FK Behavior** — Auto-fill related fields and cascading dropdowns on foreign key selection
