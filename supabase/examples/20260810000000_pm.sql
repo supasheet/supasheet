@@ -4009,9 +4009,8 @@ comment on function pm.open_project_for_client (
   numeric
 ) is '{
     "type": "form",
-    "resource": "clients",
     "name": "Open a project",
-    "description": "Start a new engagement for this client.",
+    "description": "Start a new engagement for a client.",
     "icon": "FolderPlus",
     "success_message": "Project opened",
     "fields": {
@@ -4074,7 +4073,6 @@ $$;
 
 comment on function pm.generate_invoice_from_time (uuid, date, date) is '{
     "type": "form",
-    "resource": "projects",
     "name": "Generate Invoice",
     "description": "Draft a new invoice from every approved, billable, uninvoiced time entry in the period.",
     "icon": "FileText",
@@ -4141,7 +4139,6 @@ $$;
 
 comment on function pm.preview_team_utilization (uuid, date, date) is '{
     "type": "form",
-    "resource": "projects",
     "name": "Preview Utilization",
     "description": "Total and billable hours per team member over a period. Leave the project blank for everyone.",
     "icon": "Gauge",
@@ -4185,9 +4182,8 @@ $$;
 
 comment on function pm.log_time_and_submit (uuid, supasheet.DURATION, varchar, boolean) is '{
     "type": "form",
-    "resource": "tasks",
     "name": "Log Time",
-    "description": "Record time against this task and submit it for approval in one step.",
+    "description": "Record time against a task and submit it for approval in one step.",
     "icon": "Clock",
     "success_message": "Time logged and submitted",
     "fields": {

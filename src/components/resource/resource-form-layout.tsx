@@ -27,6 +27,8 @@ type ResourceFormLayoutProps = {
   mode: FormMode
   headerTitle: string
   saveOnly?: boolean
+  /** Overrides Cancel's default of navigating back to the resource. */
+  onCancel?: () => void
 }
 
 export function ResourceFormLayout({
@@ -36,6 +38,7 @@ export function ResourceFormLayout({
   mode,
   headerTitle,
   saveOnly,
+  onCancel,
 }: ResourceFormLayoutProps) {
   const navigate = useNavigate()
   const schema = tableSchema?.schema
@@ -58,6 +61,7 @@ export function ResourceFormLayout({
   }, [tableMeta.fields?.sections, writableCols, mode])
 
   const handleCancel = () => {
+    if (onCancel) return onCancel()
     if (!schema || !resource) return
     navigate({
       to: "/$schema/resource/$resource",

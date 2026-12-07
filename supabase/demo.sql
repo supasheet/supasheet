@@ -30,15 +30,15 @@
 --     a trigger on demo.tasks, display: none, read-only)
 --   - Row actions backed by SQL functions (publish, cancel, set
 --     priority via enum picker, duplicate)
---   - Custom forms backed by SQL functions, each returning a
+--   - Custom forms backed by SQL functions, listed in the Forms
+--     section of the schema overview (/demo), each returning a
 --     different shape the UI renders accordingly: log_time_entry
---     (returns a scalar uuid, listed on "tasks"), create_project_for_client
---     (returns a single row/object via explicit OUT parameters,
---     listed on "clients"), generate_invoice_items_from_tasks
---     (inserts and returns setof demo.invoice_items, listed on
---     "invoices"), and preview_team_billables (a pure computation —
---     no inserts — returning setof rows via an explicit `table(...)`
---     column list, listed on "projects") — all with foreign-key-style
+--     (returns a scalar uuid), create_project_for_client and
+--     onboard_client (return a single row/object via explicit OUT
+--     parameters), generate_invoice_items_from_tasks (inserts and
+--     returns setof demo.invoice_items), and preview_team_billables
+--     (a pure computation — no inserts — returning setof rows via an
+--     explicit `table(...)` column list) — with foreign-key-style
 --     combobox fields declared via `relations`
 --
 -- Apply directly against a local Supabase Postgres instance, e.g.:
@@ -1867,7 +1867,7 @@ create policy time_entries_delete on demo.time_entries for delete to authenticat
 
 ----------------------------------------------------------------
 -- Custom form: log time against a task (backed by a SQL function,
--- listed on the "tasks" resource overview page)
+-- listed on the schema overview)
 ----------------------------------------------------------------
 create or replace function demo.log_time_entry (
   p_task_id uuid,
@@ -1891,7 +1891,6 @@ $$;
 
 comment on function demo.log_time_entry (uuid, uuid, supasheet.DURATION, boolean, text) is '{
     "type": "form",
-    "resource": "tasks",
     "name": "Log time",
     "description": "Record time spent on a task without leaving the board.",
     "icon": "Clock",
@@ -1919,8 +1918,7 @@ execute on function demo.log_time_entry (uuid, uuid, supasheet.DURATION, boolean
 "user";
 
 ----------------------------------------------------------------
--- Custom form: start a new project for a client (listed on the
--- "clients" resource overview). Returns a single object row via
+-- Custom form: start a new project for a client (listed on the schema overview). Returns a single object row via
 -- explicit OUT parameters (not the existing demo.projects row
 -- type) — the UI renders the created record as a detail card
 -- instead of just toasting and navigating away.
@@ -1964,9 +1962,8 @@ $$;
 
 comment on function demo.create_project_for_client (uuid, varchar, uuid, numeric, date) is '{
     "type": "form",
-    "resource": "clients",
     "name": "Start a project",
-    "description": "Kick off a new project for this client and view the created record.",
+    "description": "Kick off a new project for a client and view the created record.",
     "icon": "FolderPlus",
     "success_message": "Project created",
     "fields": {
@@ -1993,8 +1990,7 @@ execute on function demo.create_project_for_client (uuid, varchar, uuid, numeric
 
 ----------------------------------------------------------------
 -- Custom form: generate invoice line items from a project's
--- completed, unbilled tasks (listed on the "invoices" resource
--- overview). Returns setof demo.invoice_items — the UI renders the
+-- completed, unbilled tasks (listed on the schema overview). Returns setof demo.invoice_items — the UI renders the
 -- created rows as a table instead of just toasting and navigating
 -- away.
 ----------------------------------------------------------------
@@ -2036,9 +2032,8 @@ $$;
 
 comment on function demo.generate_invoice_items_from_tasks (uuid, uuid) is '{
     "type": "form",
-    "resource": "invoices",
     "name": "Bill completed tasks",
-    "description": "Add a line item for every completed, unbilled task on this invoice''s project.",
+    "description": "Add a line item for every completed, unbilled task on an invoice''s project.",
     "icon": "ListPlus",
     "success_message": "Invoice items generated",
     "fields": {
@@ -2064,7 +2059,7 @@ execute on function demo.generate_invoice_items_from_tasks (uuid, uuid) to "x-ad
 
 ----------------------------------------------------------------
 -- Custom form: preview billable cost per team member on a project
--- (listed on the "projects" resource overview). Pure computation —
+-- (listed on the schema overview). Pure computation —
 -- reads logged time entries and rates without inserting anything.
 -- Returns setof rows via an explicit `table(...)` column list (not
 -- an existing table's row type) — the UI renders it as a table just
@@ -2103,7 +2098,6 @@ $$;
 
 comment on function demo.preview_team_billables (uuid, uuid) is '{
     "type": "form",
-    "resource": "projects",
     "name": "Preview team billables",
     "description": "Estimate billable cost per team member from logged time, without creating an invoice.",
     "icon": "Calculator",
@@ -2127,6 +2121,66 @@ from
 
 grant
 execute on function demo.preview_team_billables (uuid, uuid) to "x-admin",
+"user";
+
+----------------------------------------------------------------
+-- Custom form: onboard a client together with its first project
+-- (listed on the schema overview, opens at /demo/form/onboard_client).
+-- Both inserts run in one transaction, and the OUT parameters make
+-- the UI render the created records as a detail card.
+----------------------------------------------------------------
+create or replace function demo.onboard_client (
+  p_client_name varchar,
+  p_project_name varchar,
+  p_industry varchar default null,
+  p_email supasheet.EMAIL default null,
+  p_owner_id uuid default null,
+  p_budget numeric default null,
+  p_due_date date default null,
+  out client_id uuid,
+  out client_name varchar,
+  out project_id uuid,
+  out project_name varchar,
+  out project_status demo.project_status
+) language plpgsql security invoker
+set
+  search_path = '' as $$
+begin
+  insert into demo.clients (name, industry, email, status)
+  values (p_client_name, p_industry, p_email, 'active')
+  returning id, name into client_id, client_name;
+
+  insert into demo.projects (client_id, name, owner_id, budget, due_date)
+  values (client_id, p_project_name, p_owner_id, p_budget, p_due_date)
+  returning id, name, status into project_id, project_name, project_status;
+end;
+$$;
+
+comment on function demo.onboard_client (varchar, varchar, varchar, supasheet.EMAIL, uuid, numeric, date) is '{
+    "type": "form",
+    "name": "Onboard client",
+    "description": "Create a client and its first project in one step.",
+    "icon": "Rocket",
+    "success_message": "Client onboarded",
+    "fields": {
+        "sections": [
+            {"id": "client", "title": "Client", "fields": ["p_client_name", "p_industry", "p_email"]},
+            {"id": "project", "title": "First project", "fields": ["p_project_name", "p_owner_id", "p_budget", "p_due_date"]}
+        ],
+        "relations": {
+            "p_owner_id": {"table": "team_members", "column": "id", "display": ["name"]}
+        }
+    }
+}';
+
+revoke all on function demo.onboard_client (varchar, varchar, varchar, supasheet.EMAIL, uuid, numeric, date)
+from
+  public,
+  authenticated,
+  service_role;
+
+grant
+execute on function demo.onboard_client (varchar, varchar, varchar, supasheet.EMAIL, uuid, numeric, date) to "x-admin",
 "user";
 
 ----------------------------------------------------------------
@@ -2525,33 +2579,6 @@ from
 grant
 select
   on demo.project_health to "x-admin",
-  "user";
-
--- table_1: recent tasks
-create or replace view demo.recent_tasks
-with
-  (security_invoker = true) as
-select
-  title,
-  status,
-  coalesce(due_date::text, 'no due date') as amount,
-  to_char(created_at, 'MM/DD') as date,
-  '/demo/resource/tasks/' || id || '/detail' as link
-from
-  demo.tasks
-order by
-  created_at desc
-limit
-  10;
-
-revoke all on demo.recent_tasks
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.recent_tasks to "x-admin",
   "user";
 
 -- table_1: upcoming milestones (pairs with the list_* widgets to fill the row)
@@ -2985,283 +3012,6 @@ select
   on demo.task_velocity to "x-admin",
   "user";
 
--- card_6: client pipeline by lifecycle stage — shown on the clients resource page
-drop view if exists demo.client_pipeline;
-
-create or replace view demo.client_pipeline
-with
-  (security_invoker = true) as
-select
-  json_build_array(
-    json_build_object('label', 'Active', 'value', count(*) filter (where status = 'active'), 'icon', 'badge-check'),
-    json_build_object('label', 'Leads', 'value', count(*) filter (where status = 'lead'), 'icon', 'sprout'),
-    json_build_object('label', 'On Hold', 'value', count(*) filter (where status = 'on_hold'), 'icon', 'circle-pause'),
-    json_build_object('label', 'Churned', 'value', count(*) filter (where status = 'churned'), 'icon', 'user-minus')
-  ) as metrics
-from
-  demo.clients;
-
-revoke all on demo.client_pipeline
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.client_pipeline to "x-admin",
-  "user";
-
--- card_3: active projects + average completion — projects resource page
-drop view if exists demo.project_progress;
-
-create or replace view demo.project_progress
-with
-  (security_invoker = true) as
-select
-  count(*) filter (where status = 'active') as value,
-  coalesce(round((avg(progress) filter (where status = 'active'))::numeric, 1), 0) as percent
-from
-  demo.projects;
-
-revoke all on demo.project_progress
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.project_progress to "x-admin",
-  "user";
-
--- card_1: total budget under management — projects resource page
-drop view if exists demo.projects_budget;
-
-create or replace view demo.projects_budget
-with
-  (security_invoker = true) as
-select
-  coalesce(sum(budget) filter (where status not in ('completed', 'cancelled')), 0) as value,
-  'wallet' as icon,
-  'open project budget' as label
-from
-  demo.projects;
-
-revoke all on demo.projects_budget
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.projects_budget to "x-admin",
-  "user";
-
--- card_2: completed vs. in-flight projects — projects resource page
-drop view if exists demo.projects_delivery;
-
-create or replace view demo.projects_delivery
-with
-  (security_invoker = true) as
-select
-  count(*) filter (where status = 'completed') as primary,
-  count(*) filter (where status = 'active') as secondary,
-  'Completed' as primary_label,
-  'Active' as secondary_label
-from
-  demo.projects;
-
-revoke all on demo.projects_delivery
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.projects_delivery to "x-admin",
-  "user";
-
--- card_4: open projects past their due date — projects resource page
-drop view if exists demo.projects_overdue;
-
-create or replace view demo.projects_overdue
-with
-  (security_invoker = true) as
-select
-  count(*) filter (where status not in ('completed', 'cancelled') and due_date < current_date) as current,
-  greatest(count(*) filter (where status not in ('completed', 'cancelled')), 1) as total
-from
-  demo.projects;
-
-revoke all on demo.projects_overdue
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.projects_overdue to "x-admin",
-  "user";
-
--- card_5: open invoices by stage — invoices resource page
-drop view if exists demo.invoice_pipeline;
-
-create or replace view demo.invoice_pipeline
-with
-  (security_invoker = true) as
-select
-  count(*) filter (where status in ('draft', 'sent', 'overdue')) as value,
-  'Open Invoices' as label,
-  'receipt' as icon,
-  json_build_array(
-    json_build_object('label', 'Draft', 'value', count(*) filter (where status = 'draft'),
-      'variant', 'secondary'),
-    json_build_object('label', 'Sent', 'value', count(*) filter (where status = 'sent'),
-      'variant', 'info'),
-    json_build_object('label', 'Overdue', 'value', count(*) filter (where status = 'overdue'),
-      'variant', 'destructive')
-  ) as breakdown
-from
-  demo.invoices;
-
-revoke all on demo.invoice_pipeline
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.invoice_pipeline to "x-admin",
-  "user";
-
--- card_1: unpaid invoice total — invoices resource page
-drop view if exists demo.outstanding_balance;
-
-create or replace view demo.outstanding_balance
-with
-  (security_invoker = true) as
-select
-  coalesce(sum(total) filter (where status in ('sent', 'overdue')), 0) as value,
-  'banknote' as icon,
-  'outstanding balance' as label
-from
-  demo.invoices;
-
-revoke all on demo.outstanding_balance
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.outstanding_balance to "x-admin",
-  "user";
-
--- card_4: overdue share of unpaid invoices — invoices resource page
-drop view if exists demo.invoices_overdue;
-
-create or replace view demo.invoices_overdue
-with
-  (security_invoker = true) as
-select
-  count(*) filter (where status = 'overdue') as current,
-  greatest(count(*) filter (where status in ('sent', 'overdue')), 1) as total
-from
-  demo.invoices;
-
-revoke all on demo.invoices_overdue
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.invoices_overdue to "x-admin",
-  "user";
-
--- card_5: active staff by department — team_members resource page
-drop view if exists demo.team_overview;
-
-create or replace view demo.team_overview
-with
-  (security_invoker = true) as
-select
-  count(*) filter (where employment_status = 'active') as value,
-  'Active Staff' as label,
-  'users' as icon,
-  json_build_array(
-    json_build_object('label', 'Design', 'value', count(*) filter (where employment_status = 'active' and department = 'design'),
-      'variant', 'secondary'),
-    json_build_object('label', 'Engineering', 'value', count(*) filter (where employment_status = 'active' and department = 'engineering'),
-      'variant', 'info'),
-    json_build_object('label', 'Product', 'value', count(*) filter (where employment_status = 'active' and department = 'product'),
-      'variant', 'default'),
-    json_build_object('label', 'Marketing', 'value', count(*) filter (where employment_status = 'active' and department = 'marketing'),
-      'variant', 'warning'),
-    json_build_object('label', 'Sales', 'value', count(*) filter (where employment_status = 'active' and department = 'sales'),
-      'variant', 'success'),
-    json_build_object('label', 'Operations', 'value', count(*) filter (where employment_status = 'active' and department = 'operations'),
-      'variant', 'outline')
-  ) as breakdown
-from
-  demo.team_members;
-
-revoke all on demo.team_overview
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.team_overview to "x-admin",
-  "user";
-
--- card_1: average hourly rate of active staff — team_members resource page
-drop view if exists demo.team_avg_rate;
-
-create or replace view demo.team_avg_rate
-with
-  (security_invoker = true) as
-select
-  coalesce(round(avg(hourly_rate) filter (where employment_status = 'active'), 0), 0) as value,
-  'banknote' as icon,
-  'avg hourly rate' as label
-from
-  demo.team_members;
-
-revoke all on demo.team_avg_rate
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.team_avg_rate to "x-admin",
-  "user";
-
--- card_2: active vs. on-leave staff — team_members resource page
-drop view if exists demo.team_availability;
-
-create or replace view demo.team_availability
-with
-  (security_invoker = true) as
-select
-  count(*) filter (where employment_status = 'active') as primary,
-  count(*) filter (where employment_status = 'on_leave') as secondary,
-  'Active' as primary_label,
-  'On Leave' as secondary_label
-from
-  demo.team_members;
-
-revoke all on demo.team_availability
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.team_availability to "x-admin",
-  "user";
-
 drop view if exists demo.team_snapshot;
 
 comment on view demo.active_projects_count is '{"type": "dashboard_widget", "name": "Active Projects", "description": "Count of projects currently active", "widget_type": "card_1"}';
@@ -3271,8 +3021,6 @@ comment on view demo.task_completion is '{"type": "dashboard_widget", "name": "T
 comment on view demo.revenue_summary is '{"type": "dashboard_widget", "name": "Revenue Collected", "description": "Paid revenue and collection rate", "widget_type": "card_3"}';
 
 comment on view demo.project_health is '{"type": "dashboard_widget", "name": "Project Health", "description": "At-risk open projects breakdown", "widget_type": "card_4"}';
-
-comment on view demo.recent_tasks is '{"type": "dashboard_widget", "name": "Recent Tasks", "description": "Latest 10 tasks", "widget_type": "table_2", "resource": "tasks", "url": "/demo/resource/tasks"}';
 
 comment on view demo.upcoming_milestones is '{"type": "dashboard_widget", "name": "Upcoming Milestones", "description": "Next 10 milestones due across active projects", "widget_type": "table_1"}';
 
@@ -3292,62 +3040,9 @@ comment on view demo.client_snapshot is '{"type": "dashboard_widget", "name": "C
 
 comment on view demo.task_velocity is '{"type": "dashboard_widget", "name": "Task Velocity", "description": "Tasks by workflow stage", "widget_type": "card_6"}';
 
-comment on view demo.client_pipeline is '{"type": "dashboard_widget", "name": "Client Pipeline", "description": "Clients across lifecycle stages", "widget_type": "card_6", "resource": "clients"}';
-
-comment on view demo.project_progress is '{"type": "dashboard_widget", "name": "Project Progress", "description": "Active projects and their average completion", "widget_type": "card_3", "resource": "projects"}';
-
-comment on view demo.projects_budget is '{"type": "dashboard_widget", "name": "Open Budget", "description": "Budget across open projects", "widget_type": "card_1", "resource": "projects"}';
-
-comment on view demo.projects_delivery is '{"type": "dashboard_widget", "name": "Delivery", "description": "Completed vs. active projects", "widget_type": "card_2", "resource": "projects"}';
-
-comment on view demo.projects_overdue is '{"type": "dashboard_widget", "name": "Overdue Projects", "description": "of open projects are past due", "widget_type": "card_4", "resource": "projects"}';
-
-comment on view demo.invoice_pipeline is '{"type": "dashboard_widget", "name": "Invoice Pipeline", "description": "Open invoices by stage", "widget_type": "card_5", "resource": "invoices"}';
-
-comment on view demo.outstanding_balance is '{"type": "dashboard_widget", "name": "Outstanding Balance", "description": "Unpaid total across sent and overdue invoices", "widget_type": "card_1", "resource": "invoices"}';
-
-comment on view demo.invoices_overdue is '{"type": "dashboard_widget", "name": "Overdue Invoices", "description": "of unpaid invoices are overdue", "widget_type": "card_4", "resource": "invoices"}';
-
-comment on view demo.team_overview is '{"type": "dashboard_widget", "name": "Team Overview", "description": "Active staff by department", "widget_type": "card_5", "resource": "team_members"}';
-
-comment on view demo.team_avg_rate is '{"type": "dashboard_widget", "name": "Average Rate", "description": "Average hourly rate of active staff", "widget_type": "card_1", "resource": "team_members"}';
-
-comment on view demo.team_availability is '{"type": "dashboard_widget", "name": "Availability", "description": "Active vs. on-leave staff", "widget_type": "card_2", "resource": "team_members"}';
-
 ----------------------------------------------------------------
 -- Charts
 ----------------------------------------------------------------
--- Pie: tasks by status
-create or replace view demo.tasks_by_status_pie
-with
-  (security_invoker = true) as
-select
-  status::text as label,
-  count(*) as value
-from
-  demo.tasks
-group by
-  status
-order by
-  case status
-    when 'todo' then 1
-    when 'in_progress' then 2
-    when 'in_review' then 3
-    when 'blocked' then 4
-    when 'done' then 5
-    when 'cancelled' then 6
-  end;
-
-revoke all on demo.tasks_by_status_pie
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.tasks_by_status_pie to "x-admin",
-  "user";
-
 -- Bar: projects by client
 create or replace view demo.projects_by_client_bar
 with
@@ -3440,174 +3135,6 @@ select
   on demo.team_workload_radar to "x-admin",
   "user";
 
--- Pie: clients by status — shown on the clients resource page
-create or replace view demo.clients_by_status_pie
-with
-  (security_invoker = true) as
-select
-  status::text as label,
-  count(*) as value
-from
-  demo.clients
-group by
-  status;
-
-revoke all on demo.clients_by_status_pie
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.clients_by_status_pie to "x-admin",
-  "user";
-
--- Bar: projects by priority — shown on the projects resource page
-create or replace view demo.projects_by_priority_bar
-with
-  (security_invoker = true) as
-select
-  priority::text as label,
-  count(*) as total,
-  count(*) filter (
-    where
-      status = 'completed'
-  ) as completed
-from
-  demo.projects
-group by
-  priority
-order by
-  case priority
-    when 'critical' then 1
-    when 'high' then 2
-    when 'medium' then 3
-    when 'low' then 4
-  end;
-
-revoke all on demo.projects_by_priority_bar
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.projects_by_priority_bar to "x-admin",
-  "user";
-
--- Pie: invoices by status — shown on the invoices resource page
-create or replace view demo.invoices_by_status_pie
-with
-  (security_invoker = true) as
-select
-  status::text as label,
-  count(*) as value
-from
-  demo.invoices
-group by
-  status;
-
-revoke all on demo.invoices_by_status_pie
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.invoices_by_status_pie to "x-admin",
-  "user";
-
--- Pie: team by department — shown on the team_members resource page
-create or replace view demo.team_by_department_pie
-with
-  (security_invoker = true) as
-select
-  department::text as label,
-  count(*) as value
-from
-  demo.team_members
-group by
-  department;
-
-revoke all on demo.team_by_department_pie
-from
-  authenticated,
-  service_role;
-
-grant
-select
-  on demo.team_by_department_pie to "x-admin",
-  "user";
-
--- Bar: tasks by priority — shown on the tasks resource page
-create or replace view demo.tasks_by_priority_bar
-with
-  (security_invoker = true) as
-select
-  priority::text as label,
-  count(*) as total,
-  count(*) filter (where status = 'done') as done
-from
-  demo.tasks
-group by
-  priority
-order by
-  case priority when 'critical' then 1 when 'high' then 2 when 'medium' then 3 when 'low' then 4 end;
-
--- Bar: clients by country — shown on the clients resource page
-create or replace view demo.clients_by_country_bar
-with
-  (security_invoker = true) as
-select
-  coalesce(country, 'Unknown') as label,
-  count(*) as total,
-  count(*) filter (where status = 'active') as active
-from
-  demo.clients
-group by
-  coalesce(country, 'Unknown')
-order by
-  count(*) desc
-limit
-  6;
-
--- Pie: projects by status — shown on the projects resource page
-create or replace view demo.projects_by_status_pie
-with
-  (security_invoker = true) as
-select
-  status::text as label,
-  count(*) as value
-from
-  demo.projects
-group by
-  status;
-
--- Bar: invoiced amount by status — shown on the invoices resource page
-create or replace view demo.invoices_amount_by_status_bar
-with
-  (security_invoker = true) as
-select
-  status::text as label,
-  coalesce(sum(total), 0)::bigint as amount
-from
-  demo.invoices
-group by
-  status;
-
--- Bar: average hourly rate by department — shown on the team_members resource page
-create or replace view demo.team_rate_by_department_bar
-with
-  (security_invoker = true) as
-select
-  department::text as label,
-  round(coalesce(avg(hourly_rate), 0), 0)::bigint as avg_rate,
-  count(*) as headcount
-from
-  demo.team_members
-group by
-  department;
-
 -- Area: weekly task creation vs. completion (last 8 weeks)
 create or replace view demo.task_flow_area
 with
@@ -3625,43 +3152,21 @@ group by
 order by
   date_trunc('week', created_at);
 
-revoke all on demo.tasks_by_priority_bar, demo.clients_by_country_bar, demo.projects_by_status_pie,
-  demo.invoices_amount_by_status_bar, demo.team_rate_by_department_bar, demo.task_flow_area
+revoke all on demo.task_flow_area
 from
   authenticated,
   service_role;
 
 grant
 select
-  on demo.tasks_by_priority_bar, demo.clients_by_country_bar, demo.projects_by_status_pie,
-  demo.invoices_amount_by_status_bar, demo.team_rate_by_department_bar, demo.task_flow_area to "x-admin",
+  on demo.task_flow_area to "x-admin",
   "user";
-
-comment on view demo.tasks_by_status_pie is '{"type": "chart", "name": "Tasks By Status", "description": "Task count grouped by workflow status", "chart_type": "pie", "resource": "tasks"}';
 
 comment on view demo.projects_by_client_bar is '{"type": "chart", "name": "Projects By Client", "description": "Top 10 clients by project count", "chart_type": "bar"}';
 
 comment on view demo.revenue_trend_line is '{"type": "chart", "name": "Revenue Trend", "description": "Weekly invoice count and revenue over 8 weeks", "chart_type": "line"}';
 
 comment on view demo.team_workload_radar is '{"type": "chart", "name": "Team Workload", "description": "Task load per department", "chart_type": "radar"}';
-
-comment on view demo.clients_by_status_pie is '{"type": "chart", "name": "Clients By Status", "description": "Distribution of clients across lifecycle stages", "chart_type": "pie", "resource": "clients"}';
-
-comment on view demo.projects_by_priority_bar is '{"type": "chart", "name": "Projects By Priority", "description": "Project counts and completions across priority levels", "chart_type": "bar", "resource": "projects"}';
-
-comment on view demo.invoices_by_status_pie is '{"type": "chart", "name": "Invoices By Status", "description": "Invoice count across lifecycle statuses", "chart_type": "pie", "resource": "invoices"}';
-
-comment on view demo.team_by_department_pie is '{"type": "chart", "name": "Team By Department", "description": "Headcount distribution across departments", "chart_type": "pie", "resource": "team_members"}';
-
-comment on view demo.tasks_by_priority_bar is '{"type": "chart", "name": "Tasks By Priority", "description": "Task counts and completions across priority levels", "chart_type": "bar", "resource": "tasks"}';
-
-comment on view demo.clients_by_country_bar is '{"type": "chart", "name": "Clients By Country", "description": "Top 6 countries by client count", "chart_type": "bar", "resource": "clients"}';
-
-comment on view demo.projects_by_status_pie is '{"type": "chart", "name": "Projects By Status", "description": "Distribution of projects across delivery stages", "chart_type": "pie", "resource": "projects"}';
-
-comment on view demo.invoices_amount_by_status_bar is '{"type": "chart", "name": "Invoiced Amount By Status", "description": "Invoice totals grouped by lifecycle status", "chart_type": "bar", "resource": "invoices"}';
-
-comment on view demo.team_rate_by_department_bar is '{"type": "chart", "name": "Rate By Department", "description": "Average hourly rate and headcount per department", "chart_type": "bar", "resource": "team_members"}';
 
 comment on view demo.task_flow_area is '{"type": "chart", "name": "Task Flow", "description": "Weekly tasks created vs. completed over 8 weeks", "chart_type": "area"}';
 

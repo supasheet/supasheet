@@ -3173,8 +3173,7 @@ execute on function blog.send_newsletter_issue (uuid) to "x-admin",
 "editor";
 
 ----------------------------------------------------------------
--- Custom form: save a revision of a post (listed on the "posts"
--- resource overview). Returns a scalar uuid — the UI toasts and
+-- Custom form: save a revision of a post (listed on the schema overview). Returns a scalar uuid — the UI toasts and
 -- refreshes.
 ----------------------------------------------------------------
 create or replace function blog.submit_post_revision (
@@ -3231,9 +3230,8 @@ comment on function blog.submit_post_revision (
   boolean
 ) is '{
     "type": "form",
-    "resource": "posts",
     "name": "Save revision",
-    "description": "Snapshot the current draft with a change note, optionally applying the edit.",
+    "description": "Snapshot a post''s current draft with a change note, optionally applying the edit.",
     "icon": "GitCommitHorizontal",
     "success_message": "Revision saved",
     "fields": {
@@ -3277,8 +3275,7 @@ execute on function blog.submit_post_revision (
 "author";
 
 ----------------------------------------------------------------
--- Custom form: commission the next part of a series (listed on the
--- "series" resource overview). Returns a single object row via
+-- Custom form: commission the next part of a series (listed on the schema overview). Returns a single object row via
 -- explicit OUT parameters — the UI renders the created record as a
 -- detail card.
 ----------------------------------------------------------------
@@ -3345,9 +3342,8 @@ $$;
 
 comment on function blog.draft_series_part (uuid, varchar, uuid, blog.post_type, timestamptz) is '{
     "type": "form",
-    "resource": "series",
     "name": "Draft next part",
-    "description": "Open the next numbered instalment of this series, pre-wired to its curator.",
+    "description": "Open the next numbered instalment of a series, pre-wired to its curator.",
     "icon": "BookPlus",
     "success_message": "Instalment drafted",
     "fields": {
@@ -3375,7 +3371,7 @@ execute on function blog.draft_series_part (uuid, varchar, uuid, blog.post_type,
 
 ----------------------------------------------------------------
 -- Custom form: hand a departing contributor's unpublished queue to
--- someone else (listed on the "authors" resource overview). Returns
+-- someone else (listed on the schema overview). Returns
 -- setof blog.posts — the UI renders the moved rows as a table.
 ----------------------------------------------------------------
 create or replace function blog.bulk_reassign_posts (p_from_author_id uuid, p_to_author_id uuid) returns setof blog.posts language plpgsql security invoker
@@ -3401,7 +3397,6 @@ $$;
 
 comment on function blog.bulk_reassign_posts (uuid, uuid) is '{
     "type": "form",
-    "resource": "authors",
     "name": "Reassign drafts",
     "description": "Move every unpublished post from one contributor to another.",
     "icon": "ArrowRightLeft",
@@ -3429,7 +3424,7 @@ execute on function blog.bulk_reassign_posts (uuid, uuid) to "x-admin";
 
 ----------------------------------------------------------------
 -- Custom form: how a category is performing, contributor by
--- contributor (listed on the "categories" resource overview). Pure
+-- contributor (listed on the schema overview). Pure
 -- computation — no writes. Returns setof rows via an explicit
 -- table(...) column list.
 ----------------------------------------------------------------
@@ -3467,9 +3462,8 @@ $$;
 
 comment on function blog.preview_category_performance (uuid, boolean) is '{
     "type": "form",
-    "resource": "categories",
     "name": "Preview performance",
-    "description": "See output, traffic and reader rating per contributor inside this category.",
+    "description": "See output, traffic and reader rating per contributor inside a category.",
     "icon": "Gauge",
     "success_message": "Performance calculated",
     "fields": {
@@ -4335,37 +4329,6 @@ select
   on blog.blog_pulse to "x-admin",
   "editor";
 
--- table_1: latest posts
-create or replace view blog.recent_posts
-with
-  (security_invoker = true) as
-select
-  p.reference,
-  p.title,
-  p.status,
-  a.display_name as author,
-  p.created_at::date as created,
-  '/blog/resource/posts/' || p.id || '/detail' as link
-from
-  blog.posts p
-  left join blog.authors a on a.id = p.author_id
-order by
-  p.created_at desc
-limit
-  10;
-
-revoke all on blog.recent_posts
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on blog.recent_posts to "x-admin",
-  "editor";
-
 -- table_1: what goes out next (pairs with Recent Posts)
 create or replace view blog.upcoming_schedule
 with
@@ -4579,112 +4542,6 @@ select
   on blog.top_authors to "x-admin",
   "editor";
 
--- card_1: moderation queue — shown on the post_comments resource page
-create or replace view blog.pending_comments_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'message-circle-warning' as icon,
-  'comments awaiting moderation' as label
-from
-  blog.post_comments
-where
-  status = 'pending';
-
-revoke all on blog.pending_comments_count
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on blog.pending_comments_count to "x-admin",
-  "editor";
-
--- card_2: paying vs free list — shown on the subscribers resource page
-create or replace view blog.subscriber_plan_split
-with
-  (security_invoker = true) as
-select
-  count(*) filter (
-    where
-      plan in ('member', 'paid')
-  ) as primary,
-  count(*) filter (
-    where
-      plan = 'free'
-  ) as secondary,
-  'Paying' as primary_label,
-  'Free' as secondary_label
-from
-  blog.subscribers
-where
-  status = 'subscribed';
-
-revoke all on blog.subscriber_plan_split
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on blog.subscriber_plan_split to "x-admin",
-  "editor";
-
--- card_3: inbox performance — shown on the newsletter_issues page
-create or replace view blog.newsletter_open_rate
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  round(coalesce(avg(open_rate), 0)::numeric, 1) as percent
-from
-  blog.newsletter_issues
-where
-  status = 'sent';
-
-revoke all on blog.newsletter_open_rate
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on blog.newsletter_open_rate to "x-admin",
-  "editor";
-
--- card_1: campaigns in flight — shown on the campaigns resource page
-create or replace view blog.active_campaigns_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'megaphone' as icon,
-  'active campaigns' as label
-from
-  blog.content_campaigns
-where
-  status = 'active';
-
-revoke all on blog.active_campaigns_count
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on blog.active_campaigns_count to "x-admin",
-  "editor";
-
 comment on view blog.published_posts_count is '{"type": "dashboard_widget", "name": "Published Posts", "description": "Everything currently live on the blog", "widget_type": "card_1"}';
 
 comment on view blog.pipeline_split is '{"type": "dashboard_widget", "name": "Pipeline Split", "description": "Published posts vs work still in flight", "widget_type": "card_2"}';
@@ -4697,8 +4554,6 @@ comment on view blog.posts_by_type_overview is '{"type": "dashboard_widget", "na
 
 comment on view blog.blog_pulse is '{"type": "dashboard_widget", "name": "Blog Pulse", "description": "Headline publishing and audience metrics at a glance", "widget_type": "card_6"}';
 
-comment on view blog.recent_posts is '{"type": "dashboard_widget", "name": "Recent Posts", "description": "Latest 10 posts filed", "widget_type": "table_1", "resource": "posts", "url": "/blog/resource/posts"}';
-
 comment on view blog.upcoming_schedule is '{"type": "dashboard_widget", "name": "Up Next", "description": "Posts queued for their publication slot", "widget_type": "table_1", "url": "/blog/resource/posts"}';
 
 comment on view blog.category_performance is '{"type": "dashboard_widget", "name": "Category Performance", "description": "Volume, reach and discussion per category", "widget_type": "table_2", "url": "/blog/resource/categories"}';
@@ -4710,14 +4565,6 @@ comment on view blog.stale_posts is '{"type": "dashboard_widget", "name": "Agein
 comment on view blog.recent_blog_activity is '{"type": "dashboard_widget", "name": "Newsroom Activity", "description": "Latest movements across the editorial board", "widget_type": "list_3", "url": "/blog/resource/posts"}';
 
 comment on view blog.top_authors is '{"type": "dashboard_widget", "name": "Most Read", "description": "Contributors ranked by lifetime views", "widget_type": "list_4", "url": "/blog/resource/authors"}';
-
-comment on view blog.pending_comments_count is '{"type": "dashboard_widget", "name": "Awaiting Moderation", "description": "Comments queued for a decision", "widget_type": "card_1", "resource": "post_comments"}';
-
-comment on view blog.subscriber_plan_split is '{"type": "dashboard_widget", "name": "Audience Mix", "description": "Paying members vs free subscribers", "widget_type": "card_2", "resource": "subscribers"}';
-
-comment on view blog.newsletter_open_rate is '{"type": "dashboard_widget", "name": "Average Open Rate", "description": "How the last issues performed in the inbox", "widget_type": "card_3", "resource": "newsletter_issues"}';
-
-comment on view blog.active_campaigns_count is '{"type": "dashboard_widget", "name": "Active Campaigns", "description": "Campaigns currently running", "widget_type": "card_1", "resource": "content_campaigns"}';
 
 ----------------------------------------------------------------
 -- Charts
@@ -4885,115 +4732,6 @@ select
   on blog.author_scorecard_radar to "x-admin",
   "editor";
 
--- Pie: published posts by format — shown on the posts resource page
-create or replace view blog.posts_by_type_pie
-with
-  (security_invoker = true) as
-select
-  post_type::text as label,
-  count(*) as value
-from
-  blog.posts
-where
-  status = 'published'
-group by
-  post_type;
-
-revoke all on blog.posts_by_type_pie
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on blog.posts_by_type_pie to "x-admin",
-  "editor";
-
--- Pie: audience by plan — shown on the subscribers resource page
-create or replace view blog.subscribers_by_plan_pie
-with
-  (security_invoker = true) as
-select
-  plan::text as label,
-  count(*) as value
-from
-  blog.subscribers
-where
-  status = 'subscribed'
-group by
-  plan;
-
-revoke all on blog.subscribers_by_plan_pie
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on blog.subscribers_by_plan_pie to "x-admin",
-  "editor";
-
--- Bar: moderation outcomes — shown on the comments resource page
-create or replace view blog.comments_by_status_bar
-with
-  (security_invoker = true) as
-select
-  status::text as label,
-  count(*) as comments,
-  coalesce(sum(like_count), 0) as likes
-from
-  blog.post_comments
-group by
-  status
-order by
-  comments desc;
-
-revoke all on blog.comments_by_status_bar
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on blog.comments_by_status_bar to "x-admin",
-  "editor";
-
--- Line: inbox performance per issue — shown on the newsletter page
-create or replace view blog.newsletter_performance_line
-with
-  (security_invoker = true) as
-select
-  to_char(date_trunc('day', sent_at), 'Mon DD') as date,
-  round(avg(open_rate)::numeric, 1) as open_rate,
-  round(avg(click_rate)::numeric, 1) as click_rate
-from
-  blog.newsletter_issues
-where
-  status = 'sent'
-  and sent_at is not null
-group by
-  date_trunc('day', sent_at)
-order by
-  date_trunc('day', sent_at);
-
-revoke all on blog.newsletter_performance_line
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on blog.newsletter_performance_line to "x-admin",
-  "editor";
-
 comment on view blog.posts_by_status_pie is '{"type": "chart", "name": "Posts By Status", "description": "Post count grouped by pipeline status", "chart_type": "pie"}';
 
 comment on view blog.posts_by_category_bar is '{"type": "chart", "name": "Posts By Category", "description": "Output, publication and reach per category", "chart_type": "bar"}';
@@ -5003,14 +4741,6 @@ comment on view blog.publishing_volume_line is '{"type": "chart", "name": "Publi
 comment on view blog.traffic_composition_area is '{"type": "chart", "name": "Traffic Composition", "description": "Weekly views, visitors and reads over 8 weeks", "chart_type": "area"}';
 
 comment on view blog.author_scorecard_radar is '{"type": "chart", "name": "Contributor Scorecard", "description": "Output and reader rating per active contributor", "chart_type": "radar"}';
-
-comment on view blog.posts_by_type_pie is '{"type": "chart", "name": "Published By Format", "description": "How the live catalogue splits across formats", "chart_type": "pie", "resource": "posts"}';
-
-comment on view blog.subscribers_by_plan_pie is '{"type": "chart", "name": "Subscribers By Plan", "description": "Distribution of the list across plans", "chart_type": "pie", "resource": "subscribers"}';
-
-comment on view blog.comments_by_status_bar is '{"type": "chart", "name": "Moderation Outcomes", "description": "Comments and likes by moderation status", "chart_type": "bar", "resource": "post_comments"}';
-
-comment on view blog.newsletter_performance_line is '{"type": "chart", "name": "Inbox Performance", "description": "Open and click rate per send", "chart_type": "line", "resource": "newsletter_issues"}';
 
 ----------------------------------------------------------------
 -- Audit triggers (INSERT/UPDATE fire AFTER, DELETE must fire BEFORE

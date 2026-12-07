@@ -35,6 +35,7 @@ import { Route as StorageIndexRouteImport } from './routes/storage/index'
 import { Route as StorageBucketIdRouteRouteImport } from './routes/storage/$bucketId/route'
 import { Route as SchemaChartIndexRouteImport } from './routes/$schema/chart/index'
 import { Route as SchemaDashboardIndexRouteImport } from './routes/$schema/dashboard/index'
+import { Route as SchemaFormFormidRouteImport } from './routes/$schema/form/$formid'
 import { Route as SchemaReportIndexRouteImport } from './routes/$schema/report/index'
 import { Route as SchemaResourceResourceRouteRouteImport } from './routes/$schema/resource/$resource/route'
 import { Route as SchemaTemplateIndexRouteImport } from './routes/$schema/template/index'
@@ -62,7 +63,6 @@ import { Route as SchemaResourceResourceResourceIdAuditRouteImport } from './rou
 import { Route as SchemaResourceResourceResourceIdCommentRouteImport } from './routes/$schema/resource/$resource/$resourceId/comment'
 import { Route as SchemaResourceResourceResourceIdDetailRouteImport } from './routes/$schema/resource/$resource/$resourceId/detail'
 import { Route as SchemaResourceResourceCalendarCalendarIdRouteImport } from './routes/$schema/resource/$resource/calendar/$calendarId'
-import { Route as SchemaResourceResourceFormFormidRouteImport } from './routes/$schema/resource/$resource/form/$formid'
 import { Route as SchemaResourceResourceGalleryGalleryIdRouteImport } from './routes/$schema/resource/$resource/gallery/$galleryId'
 import { Route as SchemaResourceResourceGanttGanttIdRouteImport } from './routes/$schema/resource/$resource/gantt/$ganttId'
 import { Route as SchemaResourceResourceGridSheetRouteImport } from './routes/$schema/resource/$resource/grid.sheet'
@@ -209,6 +209,11 @@ const SchemaChartIndexRoute = SchemaChartIndexRouteImport.update({
 const SchemaDashboardIndexRoute = SchemaDashboardIndexRouteImport.update({
   id: '/dashboard/',
   path: '/dashboard/',
+  getParentRoute: () => SchemaRouteRoute,
+} as any)
+const SchemaFormFormidRoute = SchemaFormFormidRouteImport.update({
+  id: '/form/$formid',
+  path: '/form/$formid',
   getParentRoute: () => SchemaRouteRoute,
 } as any)
 const SchemaReportIndexRoute = SchemaReportIndexRouteImport.update({
@@ -359,12 +364,6 @@ const SchemaResourceResourceCalendarCalendarIdRoute =
     path: '/calendar/$calendarId',
     getParentRoute: () => SchemaResourceResourceRouteRoute,
   } as any)
-const SchemaResourceResourceFormFormidRoute =
-  SchemaResourceResourceFormFormidRouteImport.update({
-    id: '/form/$formid',
-    path: '/form/$formid',
-    getParentRoute: () => SchemaResourceResourceRouteRoute,
-  } as any)
 const SchemaResourceResourceGalleryGalleryIdRoute =
   SchemaResourceResourceGalleryGalleryIdRouteImport.update({
     id: '/gallery/$galleryId',
@@ -495,6 +494,7 @@ export interface FileRoutesByFullPath {
   '/storage/': typeof StorageIndexRoute
   '/$schema/resource/$resource': typeof SchemaResourceResourceRouteRouteWithChildren
   '/core/users/$userId': typeof CoreUsersUserIdRouteRouteWithChildren
+  '/$schema/form/$formid': typeof SchemaFormFormidRoute
   '/core/audit_logs/$auditLogId': typeof CoreAudit_logsAuditLogIdRoute
   '/core/users/invite': typeof CoreUsersInviteRoute
   '/core/users/new': typeof CoreUsersNewRoute
@@ -522,7 +522,6 @@ export interface FileRoutesByFullPath {
   '/$schema/resource/$resource/$resourceId/comment': typeof SchemaResourceResourceResourceIdCommentRoute
   '/$schema/resource/$resource/$resourceId/detail': typeof SchemaResourceResourceResourceIdDetailRouteWithChildren
   '/$schema/resource/$resource/calendar/$calendarId': typeof SchemaResourceResourceCalendarCalendarIdRouteWithChildren
-  '/$schema/resource/$resource/form/$formid': typeof SchemaResourceResourceFormFormidRoute
   '/$schema/resource/$resource/gallery/$galleryId': typeof SchemaResourceResourceGalleryGalleryIdRouteWithChildren
   '/$schema/resource/$resource/gantt/$ganttId': typeof SchemaResourceResourceGanttGanttIdRouteWithChildren
   '/$schema/resource/$resource/grid/sheet': typeof SchemaResourceResourceGridSheetRoute
@@ -561,6 +560,7 @@ export interface FileRoutesByTo {
   '/ai': typeof AiIndexRoute
   '/core': typeof CoreIndexRoute
   '/storage': typeof StorageIndexRoute
+  '/$schema/form/$formid': typeof SchemaFormFormidRoute
   '/core/audit_logs/$auditLogId': typeof CoreAudit_logsAuditLogIdRoute
   '/core/users/invite': typeof CoreUsersInviteRoute
   '/core/users/new': typeof CoreUsersNewRoute
@@ -587,7 +587,6 @@ export interface FileRoutesByTo {
   '/$schema/resource/$resource/$resourceId/audit': typeof SchemaResourceResourceResourceIdAuditRoute
   '/$schema/resource/$resource/$resourceId/comment': typeof SchemaResourceResourceResourceIdCommentRoute
   '/$schema/resource/$resource/calendar/$calendarId': typeof SchemaResourceResourceCalendarCalendarIdRouteWithChildren
-  '/$schema/resource/$resource/form/$formid': typeof SchemaResourceResourceFormFormidRoute
   '/$schema/resource/$resource/gallery/$galleryId': typeof SchemaResourceResourceGalleryGalleryIdRouteWithChildren
   '/$schema/resource/$resource/gantt/$ganttId': typeof SchemaResourceResourceGanttGanttIdRouteWithChildren
   '/$schema/resource/$resource/grid/sheet': typeof SchemaResourceResourceGridSheetRoute
@@ -634,6 +633,7 @@ export interface FileRoutesById {
   '/storage/': typeof StorageIndexRoute
   '/$schema/resource/$resource': typeof SchemaResourceResourceRouteRouteWithChildren
   '/core/users/$userId': typeof CoreUsersUserIdRouteRouteWithChildren
+  '/$schema/form/$formid': typeof SchemaFormFormidRoute
   '/core/audit_logs/$auditLogId': typeof CoreAudit_logsAuditLogIdRoute
   '/core/users/invite': typeof CoreUsersInviteRoute
   '/core/users/new': typeof CoreUsersNewRoute
@@ -661,7 +661,6 @@ export interface FileRoutesById {
   '/$schema/resource/$resource/$resourceId/comment': typeof SchemaResourceResourceResourceIdCommentRoute
   '/$schema/resource/$resource/$resourceId/detail': typeof SchemaResourceResourceResourceIdDetailRouteWithChildren
   '/$schema/resource/$resource/calendar/$calendarId': typeof SchemaResourceResourceCalendarCalendarIdRouteWithChildren
-  '/$schema/resource/$resource/form/$formid': typeof SchemaResourceResourceFormFormidRoute
   '/$schema/resource/$resource/gallery/$galleryId': typeof SchemaResourceResourceGalleryGalleryIdRouteWithChildren
   '/$schema/resource/$resource/gantt/$ganttId': typeof SchemaResourceResourceGanttGanttIdRouteWithChildren
   '/$schema/resource/$resource/grid/sheet': typeof SchemaResourceResourceGridSheetRoute
@@ -709,6 +708,7 @@ export interface FileRouteTypes {
     | '/storage/'
     | '/$schema/resource/$resource'
     | '/core/users/$userId'
+    | '/$schema/form/$formid'
     | '/core/audit_logs/$auditLogId'
     | '/core/users/invite'
     | '/core/users/new'
@@ -736,7 +736,6 @@ export interface FileRouteTypes {
     | '/$schema/resource/$resource/$resourceId/comment'
     | '/$schema/resource/$resource/$resourceId/detail'
     | '/$schema/resource/$resource/calendar/$calendarId'
-    | '/$schema/resource/$resource/form/$formid'
     | '/$schema/resource/$resource/gallery/$galleryId'
     | '/$schema/resource/$resource/gantt/$ganttId'
     | '/$schema/resource/$resource/grid/sheet'
@@ -775,6 +774,7 @@ export interface FileRouteTypes {
     | '/ai'
     | '/core'
     | '/storage'
+    | '/$schema/form/$formid'
     | '/core/audit_logs/$auditLogId'
     | '/core/users/invite'
     | '/core/users/new'
@@ -801,7 +801,6 @@ export interface FileRouteTypes {
     | '/$schema/resource/$resource/$resourceId/audit'
     | '/$schema/resource/$resource/$resourceId/comment'
     | '/$schema/resource/$resource/calendar/$calendarId'
-    | '/$schema/resource/$resource/form/$formid'
     | '/$schema/resource/$resource/gallery/$galleryId'
     | '/$schema/resource/$resource/gantt/$ganttId'
     | '/$schema/resource/$resource/grid/sheet'
@@ -847,6 +846,7 @@ export interface FileRouteTypes {
     | '/storage/'
     | '/$schema/resource/$resource'
     | '/core/users/$userId'
+    | '/$schema/form/$formid'
     | '/core/audit_logs/$auditLogId'
     | '/core/users/invite'
     | '/core/users/new'
@@ -874,7 +874,6 @@ export interface FileRouteTypes {
     | '/$schema/resource/$resource/$resourceId/comment'
     | '/$schema/resource/$resource/$resourceId/detail'
     | '/$schema/resource/$resource/calendar/$calendarId'
-    | '/$schema/resource/$resource/form/$formid'
     | '/$schema/resource/$resource/gallery/$galleryId'
     | '/$schema/resource/$resource/gantt/$ganttId'
     | '/$schema/resource/$resource/grid/sheet'
@@ -1088,6 +1087,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchemaDashboardIndexRouteImport
       parentRoute: typeof SchemaRouteRoute
     }
+    '/$schema/form/$formid': {
+      id: '/$schema/form/$formid'
+      path: '/form/$formid'
+      fullPath: '/$schema/form/$formid'
+      preLoaderRoute: typeof SchemaFormFormidRouteImport
+      parentRoute: typeof SchemaRouteRoute
+    }
     '/$schema/report/': {
       id: '/$schema/report/'
       path: '/report'
@@ -1275,13 +1281,6 @@ declare module '@tanstack/react-router' {
       path: '/calendar/$calendarId'
       fullPath: '/$schema/resource/$resource/calendar/$calendarId'
       preLoaderRoute: typeof SchemaResourceResourceCalendarCalendarIdRouteImport
-      parentRoute: typeof SchemaResourceResourceRouteRoute
-    }
-    '/$schema/resource/$resource/form/$formid': {
-      id: '/$schema/resource/$resource/form/$formid'
-      path: '/form/$formid'
-      fullPath: '/$schema/resource/$resource/form/$formid'
-      preLoaderRoute: typeof SchemaResourceResourceFormFormidRouteImport
       parentRoute: typeof SchemaResourceResourceRouteRoute
     }
     '/$schema/resource/$resource/gallery/$galleryId': {
@@ -1572,7 +1571,6 @@ interface SchemaResourceResourceRouteRouteChildren {
   SchemaResourceResourceResourceIdCommentRoute: typeof SchemaResourceResourceResourceIdCommentRoute
   SchemaResourceResourceResourceIdDetailRoute: typeof SchemaResourceResourceResourceIdDetailRouteWithChildren
   SchemaResourceResourceCalendarCalendarIdRoute: typeof SchemaResourceResourceCalendarCalendarIdRouteWithChildren
-  SchemaResourceResourceFormFormidRoute: typeof SchemaResourceResourceFormFormidRoute
   SchemaResourceResourceGalleryGalleryIdRoute: typeof SchemaResourceResourceGalleryGalleryIdRouteWithChildren
   SchemaResourceResourceGanttGanttIdRoute: typeof SchemaResourceResourceGanttGanttIdRouteWithChildren
   SchemaResourceResourceKanbanKanbanIdRoute: typeof SchemaResourceResourceKanbanKanbanIdRouteWithChildren
@@ -1599,8 +1597,6 @@ const SchemaResourceResourceRouteRouteChildren: SchemaResourceResourceRouteRoute
       SchemaResourceResourceResourceIdDetailRouteWithChildren,
     SchemaResourceResourceCalendarCalendarIdRoute:
       SchemaResourceResourceCalendarCalendarIdRouteWithChildren,
-    SchemaResourceResourceFormFormidRoute:
-      SchemaResourceResourceFormFormidRoute,
     SchemaResourceResourceGalleryGalleryIdRoute:
       SchemaResourceResourceGalleryGalleryIdRouteWithChildren,
     SchemaResourceResourceGanttGanttIdRoute:
@@ -1621,6 +1617,7 @@ const SchemaResourceResourceRouteRouteWithChildren =
 interface SchemaRouteRouteChildren {
   SchemaIndexRoute: typeof SchemaIndexRoute
   SchemaResourceResourceRouteRoute: typeof SchemaResourceResourceRouteRouteWithChildren
+  SchemaFormFormidRoute: typeof SchemaFormFormidRoute
   SchemaChartIndexRoute: typeof SchemaChartIndexRoute
   SchemaDashboardIndexRoute: typeof SchemaDashboardIndexRoute
   SchemaReportIndexRoute: typeof SchemaReportIndexRoute
@@ -1633,6 +1630,7 @@ const SchemaRouteRouteChildren: SchemaRouteRouteChildren = {
   SchemaIndexRoute: SchemaIndexRoute,
   SchemaResourceResourceRouteRoute:
     SchemaResourceResourceRouteRouteWithChildren,
+  SchemaFormFormidRoute: SchemaFormFormidRoute,
   SchemaChartIndexRoute: SchemaChartIndexRoute,
   SchemaDashboardIndexRoute: SchemaDashboardIndexRoute,
   SchemaReportIndexRoute: SchemaReportIndexRoute,

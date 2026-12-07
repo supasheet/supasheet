@@ -6842,9 +6842,8 @@ $$;
 
 comment on function inventory.quick_receive (uuid, varchar, varchar, date) is '{
     "type": "form",
-    "resource": "purchase_orders",
     "name": "Receive delivery",
-    "description": "Raise a goods receipt pre-filled with everything still outstanding on this order.",
+    "description": "Raise a goods receipt pre-filled with everything still outstanding on a purchase order.",
     "icon": "PackageOpen",
     "success_message": "Receipt raised",
     "fields": {
@@ -6892,7 +6891,6 @@ $$;
 
 comment on function inventory.relocate_stock (uuid, uuid, uuid, numeric, uuid, varchar) is '{
     "type": "form",
-    "resource": "stock_levels",
     "name": "Move stock",
     "description": "Move units from one bin to another. Two ledger lines, netting to zero.",
     "icon": "ArrowRightLeft",
@@ -6965,7 +6963,6 @@ comment on function inventory.plan_cycle_count (
   inventory.count_type
 ) is '{
     "type": "form",
-    "resource": "cycle_counts",
     "name": "Plan a count",
     "description": "Raise a count sheet with a line for every bin holding stock in the chosen scope.",
     "icon": "ClipboardPen",
@@ -7048,9 +7045,8 @@ $$;
 
 comment on function inventory.raise_replenishment (uuid, uuid) is '{
     "type": "form",
-    "resource": "suppliers",
     "name": "Raise replenishment",
-    "description": "Draft a purchase order covering everything this supplier stocks that has fallen below its reorder point.",
+    "description": "Draft a purchase order covering everything a supplier stocks that has fallen below its reorder point.",
     "icon": "ShoppingCart",
     "success_message": "Replenishment order drafted",
     "fields": {
@@ -7922,45 +7918,6 @@ select
 from
   inventory.items;
 
-create or replace view inventory.reorder_alert_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'triangle-alert' as icon,
-  'items below reorder point' as label
-from
-  inventory.items
-where
-  status = 'active'
-  and is_below_reorder_point;
-
-create or replace view inventory.open_picks_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'hand-grab' as icon,
-  'picks on the floor' as label
-from
-  inventory.pick_lists
-where
-  status in ('pending', 'assigned', 'picking');
-
-create or replace view inventory.expiring_lots_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'calendar-x' as icon,
-  'lots expiring within 45 days' as label
-from
-  inventory.lots
-where
-  on_hand > 0
-  and expires_on is not null
-  and expires_on <= current_date + 45;
-
 create or replace view inventory.receipts_vs_picks
 with
   (security_invoker = true) as
@@ -7992,24 +7949,6 @@ from
 where
   occurred_at >= current_date - 30;
 
-create or replace view inventory.orders_open_vs_late
-with
-  (security_invoker = true) as
-select
-  count(*) filter (
-    where
-      status in ('approved', 'partially_received')
-  ) as primary,
-  count(*) filter (
-    where
-      status in ('approved', 'partially_received')
-      and days_late > 0
-  ) as secondary,
-  'Open orders' as primary_label,
-  'Running late' as secondary_label
-from
-  inventory.purchase_orders;
-
 create or replace view inventory.stock_accuracy_rate
 with
   (security_invoker = true) as
@@ -8032,23 +7971,6 @@ from
   inventory.cycle_count_lines
 where
   is_counted;
-
-create or replace view inventory.bin_occupancy_rate
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  round(
-    100.0 * count(*) filter (
-      where
-        distinct_items > 0
-    ) / nullif(count(*), 0),
-    1
-  ) as percent
-from
-  inventory.locations
-where
-  is_active;
 
 create or replace view inventory.pick_progress
 with
@@ -8257,26 +8179,6 @@ select
     )
   ) as metrics;
 
-create or replace view inventory.arrivals_due
-with
-  (security_invoker = true) as
-select
-  po.po_number,
-  s.name as supplier,
-  po.outstanding_quantity as outstanding,
-  to_char(po.expected_on, 'Mon DD') as expected,
-  po.days_late,
-  '/inventory/resource/purchase_orders/' || po.id || '/detail' as link
-from
-  inventory.purchase_orders po
-  join inventory.suppliers s on s.id = po.supplier_id
-where
-  po.status in ('approved', 'partially_received')
-order by
-  po.expected_on
-limit
-  10;
-
 create or replace view inventory.work_on_the_floor
 with
   (security_invoker = true) as
@@ -8434,50 +8336,7 @@ order by
 limit
   10;
 
-create or replace view inventory.adjustments_awaiting_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'sliders-horizontal' as icon,
-  'adjustments awaiting approval' as label
-from
-  inventory.stock_adjustments
-where
-  status = 'pending_approval';
-
-create or replace view inventory.requests_awaiting_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'clipboard-list' as icon,
-  'requests to decide' as label
-from
-  inventory.stock_requests
-where
-  status = 'submitted';
-
-revoke all on inventory.stock_value_total,
-inventory.reorder_alert_count,
-inventory.open_picks_count,
-inventory.expiring_lots_count,
-inventory.receipts_vs_picks,
-inventory.orders_open_vs_late,
-inventory.stock_accuracy_rate,
-inventory.bin_occupancy_rate,
-inventory.pick_progress,
-inventory.stock_by_class_overview,
-inventory.warehouse_pulse,
-inventory.arrivals_due,
-inventory.work_on_the_floor,
-inventory.warehouse_scorecard,
-inventory.reorder_watchlist,
-inventory.expiry_watchlist,
-inventory.recent_stock_activity,
-inventory.busiest_items,
-inventory.adjustments_awaiting_count,
-inventory.requests_awaiting_count
+revoke all on inventory.stock_value_total, inventory.receipts_vs_picks, inventory.stock_accuracy_rate, inventory.pick_progress, inventory.stock_by_class_overview, inventory.warehouse_pulse, inventory.work_on_the_floor, inventory.warehouse_scorecard, inventory.reorder_watchlist, inventory.expiry_watchlist, inventory.recent_stock_activity, inventory.busiest_items
 from
   public,
   anon,
@@ -8486,86 +8345,29 @@ from
 
 grant
 select
-  on inventory.stock_value_total,
-  inventory.reorder_alert_count,
-  inventory.open_picks_count,
-  inventory.expiring_lots_count,
-  inventory.receipts_vs_picks,
-  inventory.orders_open_vs_late,
-  inventory.stock_accuracy_rate,
-  inventory.bin_occupancy_rate,
-  inventory.pick_progress,
-  inventory.stock_by_class_overview,
-  inventory.warehouse_pulse,
-  inventory.arrivals_due,
-  inventory.work_on_the_floor,
-  inventory.warehouse_scorecard,
-  inventory.reorder_watchlist,
-  inventory.expiry_watchlist,
-  inventory.recent_stock_activity,
-  inventory.busiest_items,
-  inventory.adjustments_awaiting_count,
-  inventory.requests_awaiting_count to "x-admin";
+  on inventory.stock_value_total, inventory.receipts_vs_picks, inventory.stock_accuracy_rate, inventory.pick_progress, inventory.stock_by_class_overview, inventory.warehouse_pulse, inventory.work_on_the_floor, inventory.warehouse_scorecard, inventory.reorder_watchlist, inventory.expiry_watchlist, inventory.recent_stock_activity, inventory.busiest_items to "x-admin";
 
 -- The floor gets the operational tiles; stock_value_total is not
 -- among them, and neither is anything built on a cost column.
 grant
 select
-  on inventory.reorder_alert_count,
-  inventory.open_picks_count,
-  inventory.expiring_lots_count,
-  inventory.receipts_vs_picks,
-  inventory.stock_accuracy_rate,
-  inventory.bin_occupancy_rate,
-  inventory.pick_progress,
-  inventory.stock_by_class_overview,
-  inventory.warehouse_pulse,
-  inventory.work_on_the_floor,
-  inventory.warehouse_scorecard,
-  inventory.expiry_watchlist,
-  inventory.recent_stock_activity,
-  inventory.adjustments_awaiting_count,
-  inventory.requests_awaiting_count to "warehouse";
+  on inventory.receipts_vs_picks, inventory.stock_accuracy_rate, inventory.pick_progress, inventory.stock_by_class_overview, inventory.warehouse_pulse, inventory.work_on_the_floor, inventory.warehouse_scorecard, inventory.expiry_watchlist, inventory.recent_stock_activity to "warehouse";
 
 grant
 select
-  on inventory.reorder_alert_count,
-  inventory.expiring_lots_count,
-  inventory.orders_open_vs_late,
-  inventory.stock_by_class_overview,
-  inventory.warehouse_pulse,
-  inventory.arrivals_due,
-  inventory.reorder_watchlist,
-  inventory.busiest_items,
-  inventory.stock_value_total to "inventory-planner";
+  on inventory.stock_by_class_overview, inventory.warehouse_pulse, inventory.reorder_watchlist, inventory.busiest_items, inventory.stock_value_total to "inventory-planner";
 
 comment on view inventory.stock_value_total is '{"type": "dashboard_widget", "name": "Stock Value", "description": "Everything on hand, at cost", "widget_type": "card_1"}';
 
-comment on view inventory.reorder_alert_count is '{"type": "dashboard_widget", "name": "Below Reorder", "description": "Items that need buying", "widget_type": "card_1", "resource": "items"}';
-
-comment on view inventory.open_picks_count is '{"type": "dashboard_widget", "name": "Open Picks", "description": "Work not yet finished", "widget_type": "card_1", "resource": "pick_lists"}';
-
-comment on view inventory.expiring_lots_count is '{"type": "dashboard_widget", "name": "Expiring Soon", "description": "Batches with a short life left", "widget_type": "card_1", "resource": "lots"}';
-
-comment on view inventory.adjustments_awaiting_count is '{"type": "dashboard_widget", "name": "Adjustments To Approve", "description": "Write-offs waiting on a decision", "widget_type": "card_1", "resource": "stock_adjustments"}';
-
-comment on view inventory.requests_awaiting_count is '{"type": "dashboard_widget", "name": "Requests To Decide", "description": "Requisitions from the business", "widget_type": "card_1", "resource": "stock_requests"}';
-
 comment on view inventory.receipts_vs_picks is '{"type": "dashboard_widget", "name": "In vs Out", "description": "Thirty days of throughput", "widget_type": "card_2"}';
 
-comment on view inventory.orders_open_vs_late is '{"type": "dashboard_widget", "name": "Orders vs Late", "description": "How much of the order book is behind", "widget_type": "card_2", "resource": "purchase_orders"}';
-
 comment on view inventory.stock_accuracy_rate is '{"type": "dashboard_widget", "name": "Stock Accuracy", "description": "Counted lines that matched the record", "widget_type": "card_3"}';
-
-comment on view inventory.bin_occupancy_rate is '{"type": "dashboard_widget", "name": "Bin Occupancy", "description": "Share of active bins holding something", "widget_type": "card_3", "resource": "locations"}';
 
 comment on view inventory.pick_progress is '{"type": "dashboard_widget", "name": "Picking This Week", "description": "Where the week''s picks have got to", "widget_type": "card_4"}';
 
 comment on view inventory.stock_by_class_overview is '{"type": "dashboard_widget", "name": "Stock By Class", "description": "How the stocked range splits by ABC", "widget_type": "card_5"}';
 
 comment on view inventory.warehouse_pulse is '{"type": "dashboard_widget", "name": "Warehouse Pulse", "description": "Everything worth glancing at, in one row", "widget_type": "card_6"}';
-
-comment on view inventory.arrivals_due is '{"type": "dashboard_widget", "name": "Arriving Next", "description": "Orders due in, soonest first", "widget_type": "table_1", "resource": "purchase_orders", "url": "/inventory/resource/purchase_orders"}';
 
 comment on view inventory.work_on_the_floor is '{"type": "dashboard_widget", "name": "On The Floor", "description": "Picks in progress and who has them", "widget_type": "table_1", "url": "/inventory/resource/pick_lists"}';
 
@@ -8635,103 +8437,6 @@ group by
 order by
   month_start;
 
-create or replace view inventory.stock_by_category_pie
-with
-  (security_invoker = true) as
-select
-  coalesce(c.name, 'Uncategorised') as label,
-  round(sum(i.stock_value), 0) as value
-from
-  inventory.items i
-  left join inventory.item_categories c on c.id = i.category_id
-where
-  i.stock_value > 0
-group by
-  1
-having
-  sum(i.stock_value) > 0;
-
-create or replace view inventory.stock_by_warehouse_pie
-with
-  (security_invoker = true) as
-select
-  w.name as label,
-  round(sum(sl.on_hand), 0) as value
-from
-  inventory.stock_levels sl
-  join inventory.warehouses w on w.id = sl.warehouse_id
-where
-  sl.on_hand > 0
-group by
-  1;
-
-create or replace view inventory.movement_type_pie
-with
-  (security_invoker = true) as
-select
-  initcap(replace(movement_type::text, '_', ' ')) as label,
-  count(*) as value
-from
-  inventory.stock_movements
-where
-  occurred_at >= current_date - 90
-group by
-  1;
-
-create or replace view inventory.supplier_performance_bar
-with
-  (security_invoker = true) as
-select
-  s.name as label,
-  s.order_count as orders,
-  coalesce(s.on_time_rate, 0)::numeric as on_time_rate
-from
-  inventory.suppliers s
-where
-  s.order_count > 0
-order by
-  s.order_count desc
-limit
-  10;
-
-create or replace view inventory.top_moving_items_bar
-with
-  (security_invoker = true) as
-select
-  i.sku as label,
-  round(
-    coalesce(
-      sum(abs(m.quantity)) filter (
-        where
-          m.movement_type in ('pick', 'ship')
-      ),
-      0
-    ),
-    0
-  ) as picked,
-  round(
-    coalesce(
-      sum(m.quantity) filter (
-        where
-          m.movement_type = 'receipt'
-      ),
-      0
-    ),
-    0
-  ) as received
-from
-  inventory.items i
-  join inventory.stock_movements m on m.item_id = i.id
-where
-  m.occurred_at >= current_date - 90
-group by
-  i.id,
-  i.sku
-order by
-  sum(abs(m.quantity)) desc
-limit
-  10;
-
 create or replace view inventory.warehouse_health_radar
 with
   (security_invoker = true) as
@@ -8793,15 +8498,7 @@ from
 where
   status = 'active';
 
-revoke all on inventory.throughput_bar,
-inventory.stock_value_line,
-inventory.movement_mix_area,
-inventory.stock_by_category_pie,
-inventory.stock_by_warehouse_pie,
-inventory.movement_type_pie,
-inventory.supplier_performance_bar,
-inventory.top_moving_items_bar,
-inventory.warehouse_health_radar
+revoke all on inventory.throughput_bar, inventory.stock_value_line, inventory.movement_mix_area, inventory.warehouse_health_radar
 from
   public,
   anon,
@@ -8810,46 +8507,21 @@ from
 
 grant
 select
-  on inventory.throughput_bar,
-  inventory.stock_value_line,
-  inventory.movement_mix_area,
-  inventory.stock_by_category_pie,
-  inventory.stock_by_warehouse_pie,
-  inventory.movement_type_pie,
-  inventory.supplier_performance_bar,
-  inventory.top_moving_items_bar,
-  inventory.warehouse_health_radar to "x-admin";
+  on inventory.throughput_bar, inventory.stock_value_line, inventory.movement_mix_area, inventory.warehouse_health_radar to "x-admin";
 
 grant
 select
-  on inventory.stock_by_warehouse_pie,
-  inventory.movement_type_pie,
-  inventory.top_moving_items_bar,
-  inventory.warehouse_health_radar to "warehouse";
+  on inventory.warehouse_health_radar to "warehouse";
 
 grant
 select
-  on inventory.throughput_bar,
-  inventory.stock_value_line,
-  inventory.stock_by_category_pie,
-  inventory.supplier_performance_bar,
-  inventory.top_moving_items_bar to "inventory-planner";
+  on inventory.throughput_bar, inventory.stock_value_line to "inventory-planner";
 
 comment on view inventory.throughput_bar is '{"type": "chart", "name": "Throughput", "description": "Units in against units out, month by month", "chart_type": "bar"}';
 
 comment on view inventory.stock_value_line is '{"type": "chart", "name": "Purchasing Value", "description": "What was booked in each month, at cost", "chart_type": "line", "format": "currency"}';
 
 comment on view inventory.movement_mix_area is '{"type": "chart", "name": "Movement Mix", "description": "Receipts, picks, transfers and adjustments over time", "chart_type": "area"}';
-
-comment on view inventory.stock_by_category_pie is '{"type": "chart", "name": "Value By Category", "description": "Where the money is sitting", "chart_type": "pie", "format": "currency", "resource": "items"}';
-
-comment on view inventory.stock_by_warehouse_pie is '{"type": "chart", "name": "Units By Site", "description": "How the stock is spread across the network", "chart_type": "pie", "resource": "warehouses"}';
-
-comment on view inventory.movement_type_pie is '{"type": "chart", "name": "Movement Types", "description": "What the ledger has been doing for ninety days", "chart_type": "pie", "resource": "stock_movements"}';
-
-comment on view inventory.supplier_performance_bar is '{"type": "chart", "name": "Supplier Performance", "description": "Order volume against delivery reliability", "chart_type": "bar", "resource": "suppliers"}';
-
-comment on view inventory.top_moving_items_bar is '{"type": "chart", "name": "Top Movers", "description": "The ten items that pass through most", "chart_type": "bar", "resource": "items"}';
 
 comment on view inventory.warehouse_health_radar is '{"type": "chart", "name": "Warehouse Health", "description": "Five operating measures, scored out of a hundred", "chart_type": "radar"}';
 

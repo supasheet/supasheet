@@ -3490,9 +3490,8 @@ $$;
 
 comment on function lms.enroll_learner (uuid, uuid, date) is '{
     "type": "form",
-    "resource": "courses",
     "name": "Enroll Learner",
-    "description": "Assign this course to someone.",
+    "description": "Assign a course to a learner.",
     "icon": "UserCheck",
     "success_message": "Learner enrolled",
     "fields": {
@@ -3522,9 +3521,8 @@ $$;
 
 comment on function lms.assign_learning_path (uuid, uuid) is '{
     "type": "form",
-    "resource": "learning_paths",
     "name": "Assign Path",
-    "description": "Assign this whole curriculum to someone.",
+    "description": "Assign a whole learning path to a learner.",
     "icon": "Route",
     "success_message": "Path assigned",
     "fields": {
@@ -3560,7 +3558,6 @@ $$;
 
 comment on function lms.grade_short_answer (uuid, boolean, integer) is '{
     "type": "form",
-    "resource": "quiz_responses",
     "name": "Grade Response",
     "description": "Manually grade a short-answer response — the attempt''s score recomputes automatically.",
     "icon": "PenLine",

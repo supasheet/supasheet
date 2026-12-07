@@ -93,17 +93,6 @@ export function resolvePrimaryViewTarget<S extends DatabaseSchemas>(
   }
 }
 
-export function getPrimaryViewIcon(meta: TableMetadata): LucideIcon {
-  const primary = meta.primary_view
-  const primaryView = primary
-    ? (meta.views ?? []).find((v) => v.id === primary)
-    : undefined
-
-  if (primaryView) return VIEW_TYPE_ICON[primaryView.type]
-  if (primary === "grid") return LayoutGridIcon
-  return TableIcon
-}
-
 export type AvailableView = {
   id: string
   label: string

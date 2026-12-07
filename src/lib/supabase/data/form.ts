@@ -1,41 +1,32 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query"
 
-import type {
-  ColumnSchema,
-  DatabaseSchemas,
-  DatabaseTables,
-  DatabaseViews,
-} from "#/lib/database-meta.types"
+import type { ColumnSchema, DatabaseSchemas } from "#/lib/database-meta.types"
 import { supabase } from "#/lib/supabase/client"
 
-export type ResourceFormRow<S extends DatabaseSchemas = DatabaseSchemas> = {
+/** A custom form: a SQL function in a schema whose comment is `{"type": "form"}`. */
+export type FormRow<S extends DatabaseSchemas = DatabaseSchemas> = {
   schema: S
   name: string
   arguments: string
   comment: string | null
 }
 
-export const resourceFormsQueryOptions = <S extends DatabaseSchemas>(
-  schema: S,
-  resource: DatabaseTables<S> | DatabaseViews<S>
-) =>
+/** Every form in a schema the caller may execute (listed on the schema overview). */
+export const formsQueryOptions = <S extends DatabaseSchemas>(schema: S) =>
   queryOptions({
-    queryKey: ["supasheet", "resource-forms", schema, resource],
+    queryKey: ["supasheet", "forms", schema],
     queryFn: async () => {
-      const args: { p_schema: string; p_resource: string } = {
-        p_schema: schema,
-        p_resource: resource,
-      }
+      const args: { p_schema: string } = { p_schema: schema }
       const { data, error } = await supabase
         .schema("supasheet")
         .rpc("get_forms", args)
       if (error) throw error
-      return (data ?? []) as unknown as ResourceFormRow<S>[]
+      return (data ?? []) as unknown as FormRow<S>[]
     },
     staleTime: 1000 * 60 * 5,
   })
 
-export const resourceFormFieldsQueryOptions = <S extends DatabaseSchemas>(
+export const formFieldsQueryOptions = <S extends DatabaseSchemas>(
   schema: S,
   functionName: string
 ) =>
@@ -54,7 +45,7 @@ export const resourceFormFieldsQueryOptions = <S extends DatabaseSchemas>(
     staleTime: 1000 * 60 * 5,
   })
 
-export const runResourceFormMutationOptions = () =>
+export const runFormMutationOptions = () =>
   mutationOptions({
     mutationFn: async ({
       schema,

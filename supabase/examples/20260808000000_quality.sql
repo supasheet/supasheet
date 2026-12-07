@@ -4132,9 +4132,8 @@ comment on function quality.raise_capa_from_finding (
   date
 ) is '{
     "type": "form",
-    "resource": "audit_findings",
     "name": "Raise CAPA",
-    "description": "Open a corrective/preventive action against this finding.",
+    "description": "Open a corrective/preventive action against an audit finding.",
     "icon": "ClipboardList",
     "success_message": "CAPA raised",
     "fields": {
@@ -4186,9 +4185,8 @@ comment on function quality.raise_capa_from_nonconformance (
   date
 ) is '{
     "type": "form",
-    "resource": "nonconformances",
     "name": "Raise CAPA",
-    "description": "Open a corrective/preventive action against this nonconformance.",
+    "description": "Open a corrective/preventive action against a nonconformance.",
     "icon": "ClipboardList",
     "success_message": "CAPA raised",
     "fields": {
@@ -4238,7 +4236,6 @@ comment on function quality.log_calibration (
   varchar
 ) is '{
     "type": "form",
-    "resource": "equipment",
     "name": "Log Calibration",
     "description": "Record a calibration event and roll the due date forward.",
     "icon": "History",

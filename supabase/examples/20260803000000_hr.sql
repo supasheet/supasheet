@@ -5242,8 +5242,7 @@ grant
 execute on function hr.terminate_employee (uuid, hr.termination_reason, date) to "x-admin";
 
 ----------------------------------------------------------------
--- Custom form: book time off (listed on the "employees" resource
--- overview). Returns a scalar uuid.
+-- Custom form: book time off (listed on the schema overview). Returns a scalar uuid.
 ----------------------------------------------------------------
 create or replace function hr.request_leave (
   p_employee_id uuid,
@@ -5298,7 +5297,6 @@ $$;
 
 comment on function hr.request_leave (uuid, uuid, date, date, boolean, varchar, text) is '{
     "type": "form",
-    "resource": "employees",
     "name": "Book time off",
     "description": "Raise a leave request. Working days, weekends and public holidays are worked out for you.",
     "icon": "Plane",
@@ -5329,8 +5327,7 @@ execute on function hr.request_leave (uuid, uuid, date, date, boolean, varchar, 
 "user";
 
 ----------------------------------------------------------------
--- Custom form: turn a hired candidate into an employee (listed on
--- the "job_openings" resource overview). Returns a single object row
+-- Custom form: turn a hired candidate into an employee (listed on the schema overview). Returns a single object row
 -- via explicit OUT parameters.
 ----------------------------------------------------------------
 create or replace function hr.onboard_candidate (
@@ -5411,7 +5408,6 @@ $$;
 
 comment on function hr.onboard_candidate (uuid, date, uuid, uuid, hr.employment_type) is '{
     "type": "form",
-    "resource": "job_openings",
     "name": "Onboard hire",
     "description": "Turn a hired candidate into an employee record and stamp the onboarding checklist onto them.",
     "icon": "UserPlus",
@@ -5440,8 +5436,7 @@ grant
 execute on function hr.onboard_candidate (uuid, date, uuid, uuid, hr.employment_type) to "x-admin";
 
 ----------------------------------------------------------------
--- Custom form: put a whole team on a course (listed on the
--- "training_courses" resource overview). Returns
+-- Custom form: put a whole team on a course (listed on the schema overview). Returns
 -- setof hr.training_enrollments.
 ----------------------------------------------------------------
 create or replace function hr.bulk_enroll_team (
@@ -5477,9 +5472,8 @@ $$;
 
 comment on function hr.bulk_enroll_team (uuid, uuid, boolean) is '{
     "type": "form",
-    "resource": "training_courses",
     "name": "Enroll a team",
-    "description": "Put a manager''s whole team on this course, skipping anybody already enrolled.",
+    "description": "Put a manager''s whole team on a course, skipping anybody already enrolled.",
     "icon": "Users",
     "success_message": "Team enrolled",
     "fields": {
@@ -5505,8 +5499,7 @@ execute on function hr.bulk_enroll_team (uuid, uuid, boolean) to "x-admin",
 "people_manager";
 
 ----------------------------------------------------------------
--- Custom form: who is off, and when (listed on the "departments"
--- resource overview). Pure computation — returns setof rows via an
+-- Custom form: who is off, and when (listed on the schema overview). Pure computation — returns setof rows via an
 -- explicit table(...) column list.
 ----------------------------------------------------------------
 create or replace function hr.preview_team_leave (
@@ -5565,9 +5558,8 @@ $$;
 
 comment on function hr.preview_team_leave (uuid, date, date) is '{
     "type": "form",
-    "resource": "departments",
     "name": "Leave outlook",
-    "description": "Entitlement, days left and who is away in the window, for everyone in this department.",
+    "description": "Entitlement, days left and who is away in the window, for everyone in a department.",
     "icon": "CalendarRange",
     "success_message": "Leave outlook calculated",
     "fields": {
@@ -6697,26 +6689,6 @@ select
 from
   hr.employees;
 
-create or replace view hr.recent_joiners
-with
-  (security_invoker = true) as
-select
-  e.name,
-  p.title as job_title,
-  d.name as department,
-  to_char(e.hire_date, 'Mon DD') as started,
-  '/hr/resource/employees/' || e.id || '/detail' as link
-from
-  hr.employees e
-  left join hr.positions p on p.id = e.position_id
-  left join hr.departments d on d.id = e.department_id
-where
-  e.hire_date >= current_date - 90
-order by
-  e.hire_date desc
-limit
-  10;
-
 create or replace view hr.upcoming_absences
 with
   (security_invoker = true) as
@@ -6860,79 +6832,7 @@ order by
 limit
   10;
 
-create or replace view hr.open_roles_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'door-open' as icon,
-  'open roles' as label
-from
-  hr.job_openings
-where
-  status = 'open';
-
-create or replace view hr.review_completion_split
-with
-  (security_invoker = true) as
-select
-  count(*) filter (
-    where
-      status = 'acknowledged'
-  ) as primary,
-  count(*) filter (
-    where
-      status <> 'acknowledged'
-  ) as secondary,
-  'Complete' as primary_label,
-  'Outstanding' as secondary_label
-from
-  hr.performance_reviews;
-
-create or replace view hr.training_completion_rate
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  round(
-    100.0 * count(*) filter (
-      where
-        status = 'completed'
-    ) / nullif(count(*), 0),
-    1
-  ) as percent
-from
-  hr.training_enrollments;
-
-create or replace view hr.pending_timesheets_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'clock' as icon,
-  'timesheets awaiting approval' as label
-from
-  hr.timesheet_entries
-where
-  status = 'submitted';
-
-revoke all on hr.headcount_count,
-hr.joiners_leavers_split,
-hr.leave_utilisation_rate,
-hr.workforce_progress,
-hr.headcount_by_family_overview,
-hr.people_pulse,
-hr.recent_joiners,
-hr.upcoming_absences,
-hr.department_scorecard,
-hr.leave_approval_queue,
-hr.probation_watchlist,
-hr.recent_people_activity,
-hr.longest_serving,
-hr.open_roles_count,
-hr.review_completion_split,
-hr.training_completion_rate,
-hr.pending_timesheets_count
+revoke all on hr.headcount_count, hr.joiners_leavers_split, hr.leave_utilisation_rate, hr.workforce_progress, hr.headcount_by_family_overview, hr.people_pulse, hr.upcoming_absences, hr.department_scorecard, hr.leave_approval_queue, hr.probation_watchlist, hr.recent_people_activity, hr.longest_serving
 from
   public,
   anon,
@@ -6941,29 +6841,8 @@ from
 
 grant
 select
-  on hr.headcount_count,
-  hr.joiners_leavers_split,
-  hr.leave_utilisation_rate,
-  hr.workforce_progress,
-  hr.headcount_by_family_overview,
-  hr.people_pulse,
-  hr.recent_joiners,
-  hr.upcoming_absences,
-  hr.department_scorecard,
-  hr.leave_approval_queue,
-  hr.probation_watchlist,
-  hr.recent_people_activity,
-  hr.longest_serving,
-  hr.review_completion_split,
-  hr.training_completion_rate,
-  hr.pending_timesheets_count to "x-admin",
+  on hr.headcount_count, hr.joiners_leavers_split, hr.leave_utilisation_rate, hr.workforce_progress, hr.headcount_by_family_overview, hr.people_pulse, hr.upcoming_absences, hr.department_scorecard, hr.leave_approval_queue, hr.probation_watchlist, hr.recent_people_activity, hr.longest_serving to "x-admin",
   "people_manager";
-
-grant
-select
-  on hr.open_roles_count to "x-admin",
-  "people_manager",
-  "recruiter";
 
 comment on view hr.headcount_count is '{"type": "dashboard_widget", "name": "Headcount", "description": "Everyone currently employed", "widget_type": "card_1"}';
 
@@ -6977,8 +6856,6 @@ comment on view hr.headcount_by_family_overview is '{"type": "dashboard_widget",
 
 comment on view hr.people_pulse is '{"type": "dashboard_widget", "name": "People Pulse", "description": "Headcount, leave, hiring and reviews at a glance", "widget_type": "card_6"}';
 
-comment on view hr.recent_joiners is '{"type": "dashboard_widget", "name": "Recent Joiners", "description": "Everyone who started in the last 90 days", "widget_type": "table_1", "resource": "employees", "url": "/hr/resource/employees"}';
-
 comment on view hr.upcoming_absences is '{"type": "dashboard_widget", "name": "Who Is Off Next", "description": "Approved and pending leave coming up", "widget_type": "table_1", "url": "/hr/resource/leave_requests"}';
 
 comment on view hr.department_scorecard is '{"type": "dashboard_widget", "name": "Department Scorecard", "description": "Headcount, hiring and leave by department", "widget_type": "table_2", "url": "/hr/resource/departments"}';
@@ -6990,14 +6867,6 @@ comment on view hr.probation_watchlist is '{"type": "dashboard_widget", "name": 
 comment on view hr.recent_people_activity is '{"type": "dashboard_widget", "name": "Recent Activity", "description": "The latest movements across the people record", "widget_type": "list_3", "url": "/hr/resource/employees"}';
 
 comment on view hr.longest_serving is '{"type": "dashboard_widget", "name": "Longest Serving", "description": "People ranked by months of service", "widget_type": "list_4", "url": "/hr/resource/employees"}';
-
-comment on view hr.open_roles_count is '{"type": "dashboard_widget", "name": "Open Roles", "description": "Requisitions actively being recruited", "widget_type": "card_1", "resource": "job_openings"}';
-
-comment on view hr.review_completion_split is '{"type": "dashboard_widget", "name": "Review Completion", "description": "Acknowledged reviews vs outstanding", "widget_type": "card_2", "resource": "performance_reviews"}';
-
-comment on view hr.training_completion_rate is '{"type": "dashboard_widget", "name": "Training Completion", "description": "Share of enrollments finished", "widget_type": "card_3", "resource": "training_courses"}';
-
-comment on view hr.pending_timesheets_count is '{"type": "dashboard_widget", "name": "Timesheets To Approve", "description": "Submitted entries awaiting sign-off", "widget_type": "card_1", "resource": "timesheet_entries"}';
 
 ----------------------------------------------------------------
 -- Charts
@@ -7125,75 +6994,7 @@ group by
 order by
   d.headcount desc;
 
-create or replace view hr.employees_by_type_pie
-with
-  (security_invoker = true) as
-select
-  employment_type::text as label,
-  count(*) as value
-from
-  hr.employees
-where
-  employment_status <> 'terminated'
-group by
-  employment_type;
-
-create or replace view hr.candidates_by_stage_pie
-with
-  (security_invoker = true) as
-select
-  stage::text as label,
-  count(*) as value
-from
-  hr.candidates
-group by
-  stage;
-
-create or replace view hr.reviews_by_rating_bar
-with
-  (security_invoker = true) as
-select
-  coalesce(rating::text, 'unrated') as label,
-  count(*) as reviews,
-  count(*) filter (
-    where
-      promotion_recommended
-  ) as promotions
-from
-  hr.performance_reviews
-group by
-  rating
-order by
-  reviews desc;
-
-create or replace view hr.training_uptake_line
-with
-  (security_invoker = true) as
-select
-  to_char(date_trunc('month', e.enrolled_on), 'Mon YY') as date,
-  count(*) as enrolled,
-  count(*) filter (
-    where
-      e.status = 'completed'
-  ) as completed
-from
-  hr.training_enrollments e
-where
-  e.enrolled_on >= current_date - 365
-group by
-  date_trunc('month', e.enrolled_on)
-order by
-  date_trunc('month', e.enrolled_on);
-
-revoke all on hr.headcount_by_department_pie,
-hr.leave_by_type_bar,
-hr.headcount_trend_line,
-hr.absence_composition_area,
-hr.department_scorecard_radar,
-hr.employees_by_type_pie,
-hr.candidates_by_stage_pie,
-hr.reviews_by_rating_bar,
-hr.training_uptake_line
+revoke all on hr.headcount_by_department_pie, hr.leave_by_type_bar, hr.headcount_trend_line, hr.absence_composition_area, hr.department_scorecard_radar
 from
   public,
   anon,
@@ -7202,20 +7003,8 @@ from
 
 grant
 select
-  on hr.headcount_by_department_pie,
-  hr.leave_by_type_bar,
-  hr.headcount_trend_line,
-  hr.absence_composition_area,
-  hr.department_scorecard_radar,
-  hr.employees_by_type_pie,
-  hr.reviews_by_rating_bar,
-  hr.training_uptake_line to "x-admin",
+  on hr.headcount_by_department_pie, hr.leave_by_type_bar, hr.headcount_trend_line, hr.absence_composition_area, hr.department_scorecard_radar to "x-admin",
   "people_manager";
-
-grant
-select
-  on hr.candidates_by_stage_pie to "x-admin",
-  "recruiter";
 
 comment on view hr.headcount_by_department_pie is '{"type": "chart", "name": "Headcount By Department", "description": "Where the people sit", "chart_type": "pie"}';
 
@@ -7226,14 +7015,6 @@ comment on view hr.headcount_trend_line is '{"type": "chart", "name": "Headcount
 comment on view hr.absence_composition_area is '{"type": "chart", "name": "Absence Composition", "description": "Weekly days off split by reason", "chart_type": "area"}';
 
 comment on view hr.department_scorecard_radar is '{"type": "chart", "name": "Department Scorecard", "description": "Size, hiring and tenure per department", "chart_type": "radar"}';
-
-comment on view hr.employees_by_type_pie is '{"type": "chart", "name": "Employment Types", "description": "Permanent, part time and contract mix", "chart_type": "pie", "resource": "employees"}';
-
-comment on view hr.candidates_by_stage_pie is '{"type": "chart", "name": "Pipeline By Stage", "description": "Where candidates are in the funnel", "chart_type": "pie", "resource": "candidates"}';
-
-comment on view hr.reviews_by_rating_bar is '{"type": "chart", "name": "Rating Distribution", "description": "Review ratings and promotion recommendations", "chart_type": "bar", "resource": "performance_reviews"}';
-
-comment on view hr.training_uptake_line is '{"type": "chart", "name": "Training Uptake", "description": "Enrollments against completions by month", "chart_type": "line", "resource": "training_courses"}';
 
 ----------------------------------------------------------------
 -- Audit triggers (INSERT/UPDATE fire AFTER, DELETE must fire BEFORE)

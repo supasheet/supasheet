@@ -340,7 +340,6 @@ export type DashboardWidgetMeta = {
   caption?: string
   type: "dashboard_widget"
   widget_type: DashboardWidgetType
-  resource?: string
   url?: string
 }
 
@@ -352,7 +351,6 @@ export type ChartMeta = {
   caption?: string
   type: "chart"
   chart_type: ChartType
-  resource?: string
 }
 
 export type ReportMeta = {
@@ -398,7 +396,6 @@ export type FormFieldsConfig = {
 
 export type FormMeta = {
   type: "form"
-  resource: string
   name: string
   description?: string
   icon?: IconName

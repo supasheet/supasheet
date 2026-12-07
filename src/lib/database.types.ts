@@ -432,7 +432,7 @@ export type Database = {
         }[]
       }
       get_charts: {
-        Args: { p_caller?: string; p_resource?: string; p_schema?: string }
+        Args: { p_caller?: string; p_schema?: string }
         Returns: {
           comment: string
           id: number
@@ -531,7 +531,7 @@ export type Database = {
         }
       }
       get_forms: {
-        Args: { p_caller?: string; p_resource?: string; p_schema?: string }
+        Args: { p_caller?: string; p_schema?: string }
         Returns: {
           arguments: string
           comment: string
@@ -689,7 +689,7 @@ export type Database = {
         }
       }
       get_widgets: {
-        Args: { p_caller?: string; p_resource?: string; p_schema?: string }
+        Args: { p_caller?: string; p_schema?: string }
         Returns: {
           comment: string
           id: number

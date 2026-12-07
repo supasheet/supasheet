@@ -3,7 +3,6 @@ import { queryOptions } from "@tanstack/react-query"
 import type {
   ChartMeta,
   DatabaseSchemas,
-  DatabaseTables,
   DatabaseViews,
 } from "#/lib/database-meta.types"
 import { supabase } from "#/lib/supabase/client"
@@ -13,17 +12,11 @@ export type ChartSchema<S extends DatabaseSchemas> = {
   view_name: DatabaseViews<S>
 } & ChartMeta
 
-export const chartsQueryOptions = <S extends DatabaseSchemas>(
-  schema: S,
-  resource?: DatabaseTables<S> | DatabaseViews<S>
-) =>
+export const chartsQueryOptions = <S extends DatabaseSchemas>(schema: S) =>
   queryOptions({
-    queryKey: ["supasheet", "charts", schema, resource ?? null],
+    queryKey: ["supasheet", "charts", schema],
     queryFn: async () => {
-      const args: { p_schema?: string; p_resource?: string } = {
-        p_schema: schema,
-        p_resource: resource,
-      }
+      const args: { p_schema?: string } = { p_schema: schema }
       const { data, error } = await supabase
         .schema("supasheet")
         .rpc("get_charts", args)

@@ -5078,9 +5078,8 @@ $$;
 
 comment on function manufacturing.revise_bom (uuid, varchar, varchar) is '{
     "type": "form",
-    "resource": "boms",
     "name": "Revise",
-    "description": "Copy this bill to a new draft version, so it can be changed without disturbing what is being built today.",
+    "description": "Copy a bill of materials to a new draft version, so it can be changed without disturbing what is being built today.",
     "icon": "GitBranch",
     "success_message": "New version drafted",
     "fields": {
@@ -5111,7 +5110,6 @@ $$;
 
 comment on function manufacturing.explode_requirements (uuid, numeric) is '{
     "type": "form",
-    "resource": "products",
     "name": "Explode bill",
     "description": "Walk the bill to every level and show what a given quantity actually needs.",
     "icon": "ListTree",
@@ -5188,7 +5186,6 @@ comment on function manufacturing.plan_production (
   boolean
 ) is '{
     "type": "form",
-    "resource": "production_orders",
     "name": "Plan production",
     "description": "Raise a works order and, unless you say otherwise, release it so the bill and routing are frozen onto it straight away.",
     "icon": "ClipboardPlus",
@@ -5262,9 +5259,8 @@ comment on function manufacturing.confirm_production (
   boolean
 ) is '{
     "type": "form",
-    "resource": "production_order_operations",
     "name": "Confirm work",
-    "description": "Declare output and book time against this operation.",
+    "description": "Declare output and book time against a production operation.",
     "icon": "ClipboardCheck",
     "success_message": "Work confirmed",
     "fields": {
@@ -6138,67 +6134,6 @@ select
 ----------------------------------------------------------------
 -- Dashboard widgets
 ----------------------------------------------------------------
-create or replace view manufacturing.open_orders_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'clipboard-list' as icon,
-  'works orders on the floor' as label
-from
-  manufacturing.production_orders
-where
-  status in ('released', 'in_progress');
-
-create or replace view manufacturing.late_orders_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'triangle-alert' as icon,
-  'orders past their due date' as label
-from
-  manufacturing.production_orders
-where
-  status in ('released', 'in_progress')
-  and planned_end < current_date;
-
-create or replace view manufacturing.machines_down_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'octagon-alert' as icon,
-  'machines down right now' as label
-from
-  manufacturing.machines
-where
-  status = 'down';
-
-create or replace view manufacturing.open_ncr_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'shield-alert' as icon,
-  'non-conformances open' as label
-from
-  manufacturing.nonconformances
-where
-  status in ('open', 'investigating');
-
-create or replace view manufacturing.maintenance_due_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'wrench' as icon,
-  'maintenance jobs due' as label
-from
-  manufacturing.maintenance_orders
-where
-  status in ('scheduled', 'overdue', 'in_progress');
-
 create or replace view manufacturing.good_vs_scrap
 with
   (security_invoker = true) as
@@ -6238,24 +6173,6 @@ from
   manufacturing.production_confirmations
 where
   confirmed_at >= current_date - 90;
-
-create or replace view manufacturing.on_time_completion
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  round(
-    100.0 * count(*) filter (
-      where
-        actual_end::date <= planned_end
-    ) / nullif(count(*), 0),
-    1
-  ) as percent
-from
-  manufacturing.production_orders
-where
-  status in ('completed', 'closed')
-  and actual_end is not null;
 
 create or replace view manufacturing.order_progress
 with
@@ -6610,25 +6527,7 @@ order by
 limit
   10;
 
-revoke all on manufacturing.open_orders_count,
-manufacturing.late_orders_count,
-manufacturing.machines_down_count,
-manufacturing.open_ncr_count,
-manufacturing.maintenance_due_count,
-manufacturing.good_vs_scrap,
-manufacturing.planned_vs_actual_hours,
-manufacturing.first_pass_yield,
-manufacturing.on_time_completion,
-manufacturing.order_progress,
-manufacturing.structure_overview,
-manufacturing.factory_pulse,
-manufacturing.orders_due_next,
-manufacturing.running_operations,
-manufacturing.work_center_scorecard,
-manufacturing.ncr_queue,
-manufacturing.downtime_watchlist,
-manufacturing.recent_floor_activity,
-manufacturing.top_scrap_products
+revoke all on manufacturing.good_vs_scrap, manufacturing.planned_vs_actual_hours, manufacturing.first_pass_yield, manufacturing.order_progress, manufacturing.structure_overview, manufacturing.factory_pulse, manufacturing.orders_due_next, manufacturing.running_operations, manufacturing.work_center_scorecard, manufacturing.ncr_queue, manufacturing.downtime_watchlist, manufacturing.recent_floor_activity, manufacturing.top_scrap_products
 from
   public,
   anon,
@@ -6637,68 +6536,22 @@ from
 
 grant
 select
-  on manufacturing.open_orders_count,
-  manufacturing.late_orders_count,
-  manufacturing.machines_down_count,
-  manufacturing.open_ncr_count,
-  manufacturing.maintenance_due_count,
-  manufacturing.good_vs_scrap,
-  manufacturing.planned_vs_actual_hours,
-  manufacturing.first_pass_yield,
-  manufacturing.on_time_completion,
-  manufacturing.order_progress,
-  manufacturing.structure_overview,
-  manufacturing.factory_pulse,
-  manufacturing.orders_due_next,
-  manufacturing.running_operations,
-  manufacturing.work_center_scorecard,
-  manufacturing.ncr_queue,
-  manufacturing.downtime_watchlist,
-  manufacturing.recent_floor_activity,
-  manufacturing.top_scrap_products to "x-admin",
+  on manufacturing.good_vs_scrap, manufacturing.planned_vs_actual_hours, manufacturing.first_pass_yield, manufacturing.order_progress, manufacturing.structure_overview, manufacturing.factory_pulse, manufacturing.orders_due_next, manufacturing.running_operations, manufacturing.work_center_scorecard, manufacturing.ncr_queue, manufacturing.downtime_watchlist, manufacturing.recent_floor_activity, manufacturing.top_scrap_products to "x-admin",
   "production-planner";
 
 grant
 select
-  on manufacturing.open_orders_count,
-  manufacturing.late_orders_count,
-  manufacturing.machines_down_count,
-  manufacturing.maintenance_due_count,
-  manufacturing.good_vs_scrap,
-  manufacturing.first_pass_yield,
-  manufacturing.order_progress,
-  manufacturing.factory_pulse,
-  manufacturing.orders_due_next,
-  manufacturing.running_operations,
-  manufacturing.downtime_watchlist,
-  manufacturing.recent_floor_activity to "operator";
+  on manufacturing.good_vs_scrap, manufacturing.first_pass_yield, manufacturing.order_progress, manufacturing.factory_pulse, manufacturing.orders_due_next, manufacturing.running_operations, manufacturing.downtime_watchlist, manufacturing.recent_floor_activity to "operator";
 
 grant
 select
-  on manufacturing.open_ncr_count,
-  manufacturing.first_pass_yield,
-  manufacturing.good_vs_scrap,
-  manufacturing.ncr_queue,
-  manufacturing.top_scrap_products,
-  manufacturing.factory_pulse to "inspector";
-
-comment on view manufacturing.open_orders_count is '{"type": "dashboard_widget", "name": "Open Orders", "description": "Works orders on the floor", "widget_type": "card_1", "resource": "production_orders"}';
-
-comment on view manufacturing.late_orders_count is '{"type": "dashboard_widget", "name": "Late Orders", "description": "Past their due date", "widget_type": "card_1", "resource": "production_orders"}';
-
-comment on view manufacturing.machines_down_count is '{"type": "dashboard_widget", "name": "Machines Down", "description": "Not able to run right now", "widget_type": "card_1", "resource": "machines"}';
-
-comment on view manufacturing.open_ncr_count is '{"type": "dashboard_widget", "name": "Open NCRs", "description": "Quality issues still unresolved", "widget_type": "card_1", "resource": "nonconformances"}';
-
-comment on view manufacturing.maintenance_due_count is '{"type": "dashboard_widget", "name": "Maintenance Due", "description": "Jobs scheduled or overdue", "widget_type": "card_1", "resource": "maintenance_orders"}';
+  on manufacturing.first_pass_yield, manufacturing.good_vs_scrap, manufacturing.ncr_queue, manufacturing.top_scrap_products, manufacturing.factory_pulse to "inspector";
 
 comment on view manufacturing.good_vs_scrap is '{"type": "dashboard_widget", "name": "Good vs Scrap", "description": "Thirty days of output", "widget_type": "card_2"}';
 
 comment on view manufacturing.planned_vs_actual_hours is '{"type": "dashboard_widget", "name": "Standard vs Actual", "description": "How the shop runs against its own standards", "widget_type": "card_2"}';
 
 comment on view manufacturing.first_pass_yield is '{"type": "dashboard_widget", "name": "First Pass Yield", "description": "Share of output that came off right first time", "widget_type": "card_3"}';
-
-comment on view manufacturing.on_time_completion is '{"type": "dashboard_widget", "name": "On Time", "description": "Orders finished by their due date", "widget_type": "card_3", "resource": "production_orders"}';
 
 comment on view manufacturing.order_progress is '{"type": "dashboard_widget", "name": "Order Pipeline", "description": "Where the last quarter''s orders have got to", "widget_type": "card_4"}';
 
@@ -6776,78 +6629,6 @@ group by
 order by
   month_start;
 
-create or replace view manufacturing.downtime_reason_pie
-with
-  (security_invoker = true) as
-select
-  initcap(replace(reason::text, '_', ' ')) as label,
-  round(coalesce(sum(duration_minutes), 0) / 60.0, 1) as value
-from
-  manufacturing.downtime_events
-where
-  started_at >= current_date - 90
-group by
-  1
-having
-  sum(duration_minutes) > 0;
-
-create or replace view manufacturing.order_status_pie
-with
-  (security_invoker = true) as
-select
-  initcap(replace(status::text, '_', ' ')) as label,
-  count(*) as value
-from
-  manufacturing.production_orders
-group by
-  1;
-
-create or replace view manufacturing.defect_severity_pie
-with
-  (security_invoker = true) as
-select
-  initcap(severity::text) as label,
-  count(*) as value
-from
-  manufacturing.nonconformances
-group by
-  1;
-
-create or replace view manufacturing.work_center_load_bar
-with
-  (security_invoker = true) as
-select
-  wc.code as label,
-  round(wc.scheduled_hours, 1) as queued_hours,
-  round((wc.capacity_hours_per_day * 5)::numeric, 1) as weekly_capacity
-from
-  manufacturing.work_centers wc
-where
-  wc.is_active
-order by
-  wc.scheduled_hours desc
-limit
-  12;
-
-create or replace view manufacturing.cost_structure_bar
-with
-  (security_invoker = true) as
-select
-  p.sku as label,
-  round(p.material_cost, 2) as material,
-  round(p.labour_cost, 2) as labour,
-  round(p.overhead_cost, 2) as overhead
-from
-  manufacturing.products p
-where
-  p.status = 'active'
-  and p.product_type = 'make'
-  and p.standard_cost > 0
-order by
-  p.standard_cost desc
-limit
-  10;
-
 create or replace view manufacturing.factory_health_radar
 with
   (security_invoker = true) as
@@ -6906,15 +6687,7 @@ select
 from
   manufacturing.nonconformances;
 
-revoke all on manufacturing.output_trend_bar,
-manufacturing.scrap_rate_line,
-manufacturing.hours_area,
-manufacturing.downtime_reason_pie,
-manufacturing.order_status_pie,
-manufacturing.defect_severity_pie,
-manufacturing.work_center_load_bar,
-manufacturing.cost_structure_bar,
-manufacturing.factory_health_radar
+revoke all on manufacturing.output_trend_bar, manufacturing.scrap_rate_line, manufacturing.hours_area, manufacturing.factory_health_radar
 from
   public,
   anon,
@@ -6923,45 +6696,22 @@ from
 
 grant
 select
-  on manufacturing.output_trend_bar,
-  manufacturing.scrap_rate_line,
-  manufacturing.hours_area,
-  manufacturing.downtime_reason_pie,
-  manufacturing.order_status_pie,
-  manufacturing.defect_severity_pie,
-  manufacturing.work_center_load_bar,
-  manufacturing.cost_structure_bar,
-  manufacturing.factory_health_radar to "x-admin",
+  on manufacturing.output_trend_bar, manufacturing.scrap_rate_line, manufacturing.hours_area, manufacturing.factory_health_radar to "x-admin",
   "production-planner";
 
 grant
 select
-  on manufacturing.downtime_reason_pie,
-  manufacturing.order_status_pie,
-  manufacturing.work_center_load_bar,
-  manufacturing.factory_health_radar to "operator";
+  on manufacturing.factory_health_radar to "operator";
 
 grant
 select
-  on manufacturing.defect_severity_pie,
-  manufacturing.scrap_rate_line,
-  manufacturing.factory_health_radar to "inspector";
+  on manufacturing.scrap_rate_line, manufacturing.factory_health_radar to "inspector";
 
 comment on view manufacturing.output_trend_bar is '{"type": "chart", "name": "Output Trend", "description": "Good against scrapped, month by month", "chart_type": "bar"}';
 
 comment on view manufacturing.scrap_rate_line is '{"type": "chart", "name": "Scrap Rate", "description": "Share of output scrapped over time", "chart_type": "line"}';
 
 comment on view manufacturing.hours_area is '{"type": "chart", "name": "Hours and Labour", "description": "Time booked and what it cost", "chart_type": "area", "format": "currency"}';
-
-comment on view manufacturing.downtime_reason_pie is '{"type": "chart", "name": "Downtime By Reason", "description": "Ninety days of lost hours", "chart_type": "pie", "resource": "downtime_events"}';
-
-comment on view manufacturing.order_status_pie is '{"type": "chart", "name": "Orders By Status", "description": "Where the order book sits", "chart_type": "pie", "resource": "production_orders"}';
-
-comment on view manufacturing.defect_severity_pie is '{"type": "chart", "name": "NCRs By Severity", "description": "How serious the quality issues are", "chart_type": "pie", "resource": "nonconformances"}';
-
-comment on view manufacturing.work_center_load_bar is '{"type": "chart", "name": "Load vs Capacity", "description": "Queued hours against what each centre can do in a week", "chart_type": "bar", "resource": "work_centers"}';
-
-comment on view manufacturing.cost_structure_bar is '{"type": "chart", "name": "Cost Structure", "description": "Material, labour and overhead on the dearest parts", "chart_type": "bar", "format": "currency", "resource": "products"}';
 
 comment on view manufacturing.factory_health_radar is '{"type": "chart", "name": "Factory Health", "description": "Five operating measures, scored out of a hundred", "chart_type": "radar"}';
 

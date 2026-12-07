@@ -60,7 +60,7 @@ One-click filter chips above the table:
 
 ## Links
 
-Quick-link shortcuts shown on the resource landing page — to an external dashboard/doc, or to another resource/report/route in the app:
+Quick-link shortcuts listed under the resource's card on the schema overview (`/$schema`) — to an external dashboard/doc, or to another resource/report/route in the app (`description` shows as a tooltip):
 
 ```json
 "links": [

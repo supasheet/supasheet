@@ -4333,8 +4333,7 @@ execute on function crm.accept_quote (uuid) to "x-admin",
 "rep";
 
 ----------------------------------------------------------------
--- Custom form: log an interaction (listed on the "accounts"
--- resource overview). Returns a scalar uuid — the UI toasts and
+-- Custom form: log an interaction (listed on the schema overview). Returns a scalar uuid — the UI toasts and
 -- refreshes.
 ----------------------------------------------------------------
 create or replace function crm.log_activity (
@@ -4406,7 +4405,6 @@ comment on function crm.log_activity (
   date
 ) is '{
     "type": "form",
-    "resource": "accounts",
     "name": "Log activity",
     "description": "Record a call, email or meeting — and raise the follow-up task with it.",
     "icon": "PhoneCall",
@@ -4463,8 +4461,7 @@ execute on function crm.log_activity (
 "rep";
 
 ----------------------------------------------------------------
--- Custom form: open a new deal on an account (listed on the
--- "accounts" resource overview). Returns a single object row via
+-- Custom form: open a new deal on an account (listed on the schema overview). Returns a single object row via
 -- explicit OUT parameters — the UI renders the created record as a
 -- detail card.
 ----------------------------------------------------------------
@@ -4544,9 +4541,8 @@ comment on function crm.open_opportunity (
   date
 ) is '{
     "type": "form",
-    "resource": "accounts",
     "name": "Open a deal",
-    "description": "Start a new opportunity against this account, pre-wired to its owner and territory.",
+    "description": "Start a new opportunity against an account, pre-wired to its owner and territory.",
     "icon": "Target",
     "success_message": "Opportunity opened",
     "fields": {
@@ -4591,8 +4587,7 @@ execute on function crm.open_opportunity (
 "rep";
 
 ----------------------------------------------------------------
--- Custom form: hand a departing rep's book to someone else (listed
--- on the "sales_reps" resource overview). Returns
+-- Custom form: hand a departing rep's book to someone else (listed on the schema overview). Returns
 -- setof crm.opportunities — the UI renders the moved rows as a
 -- table.
 ----------------------------------------------------------------
@@ -4634,7 +4629,6 @@ $$;
 
 comment on function crm.bulk_reassign_owner (uuid, uuid, boolean) is '{
     "type": "form",
-    "resource": "sales_reps",
     "name": "Reassign book",
     "description": "Move every open deal — and optionally the accounts, contacts and live leads — from one rep to another.",
     "icon": "ArrowRightLeft",
@@ -4662,8 +4656,7 @@ execute on function crm.bulk_reassign_owner (uuid, uuid, boolean) to "x-admin",
 "manager";
 
 ----------------------------------------------------------------
--- Custom form: what a territory is carrying, rep by rep (listed on
--- the "territories" resource overview). Pure computation — no
+-- Custom form: what a territory is carrying, rep by rep (listed on the schema overview). Pure computation — no
 -- writes. Returns setof rows via an explicit table(...) column list.
 ----------------------------------------------------------------
 create or replace function crm.preview_territory_pipeline (
@@ -4710,9 +4703,8 @@ $$;
 
 comment on function crm.preview_territory_pipeline (uuid, boolean) is '{
     "type": "form",
-    "resource": "territories",
     "name": "Preview pipeline",
-    "description": "Open pipeline, weighted forecast, win rate and quota attainment per rep in this territory.",
+    "description": "Open pipeline, weighted forecast, win rate and quota attainment per rep in a territory.",
     "icon": "Gauge",
     "success_message": "Pipeline calculated",
     "fields": {
@@ -5793,42 +5785,6 @@ select
   on crm.sales_pulse to "x-admin",
   "manager";
 
--- table_1: what is meant to close this month
-create or replace view crm.closing_this_month
-with
-  (security_invoker = true) as
-select
-  o.reference,
-  o.name,
-  a.name as account,
-  o.stage,
-  round(o.amount, 0) as amount,
-  to_char(o.expected_close_on, 'Mon DD') as close_date,
-  '/crm/resource/opportunities/' || o.id || '/detail' as link
-from
-  crm.opportunities o
-  join crm.accounts a on a.id = o.account_id
-where
-  o.stage not in ('closed_won', 'closed_lost')
-  and o.expected_close_on < date_trunc('month', current_date) + interval '1 month'
-order by
-  o.expected_close_on asc
-limit
-  10;
-
-revoke all on crm.closing_this_month
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on crm.closing_this_month to "x-admin",
-  "manager",
-  "rep";
-
 -- table_1: the wins board (pairs with Closing This Month)
 create or replace view crm.recent_wins
 with
@@ -6080,125 +6036,6 @@ select
   on crm.top_reps to "x-admin",
   "manager";
 
--- card_1: the unassigned lead pool — shown on the leads resource page
-create or replace view crm.unassigned_leads_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'user-plus' as icon,
-  'unassigned leads' as label
-from
-  crm.leads
-where
-  owner_id is null
-  and status in ('new', 'working', 'nurturing');
-
-revoke all on crm.unassigned_leads_count
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on crm.unassigned_leads_count to "x-admin",
-  "manager",
-  "rep";
-
--- card_2: healthy against at-risk — shown on the accounts page
-create or replace view crm.account_health_split
-with
-  (security_invoker = true) as
-select
-  count(*) filter (
-    where
-      health = 'healthy'
-  ) as primary,
-  count(*) filter (
-    where
-      health in ('watch', 'at_risk', 'churned')
-  ) as secondary,
-  'Healthy' as primary_label,
-  'Needs Attention' as secondary_label
-from
-  crm.accounts;
-
-revoke all on crm.account_health_split
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on crm.account_health_split to "x-admin",
-  "manager",
-  "rep";
-
--- card_3: quote acceptance — shown on the quotes resource page
-create or replace view crm.quote_acceptance_rate
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  round(
-    100.0 * count(*) filter (
-      where
-        status = 'accepted'
-    ) / nullif(
-      count(*) filter (
-        where
-          status in ('accepted', 'declined', 'expired')
-      ),
-      0
-    ),
-    1
-  ) as percent
-from
-  crm.quotes;
-
-revoke all on crm.quote_acceptance_rate
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on crm.quote_acceptance_rate to "x-admin",
-  "manager",
-  "rep";
-
--- card_1: open follow-ups — shown on the tasks resource page
-create or replace view crm.open_tasks_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'list-todo' as icon,
-  'open tasks' as label
-from
-  crm.tasks
-where
-  status in ('not_started', 'in_progress', 'waiting');
-
-revoke all on crm.open_tasks_count
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on crm.open_tasks_count to "x-admin",
-  "manager",
-  "rep";
-
 comment on view crm.open_pipeline_value is '{"type": "dashboard_widget", "name": "Open Pipeline", "description": "Value of every deal still in play", "widget_type": "card_1"}';
 
 comment on view crm.won_lost_split is '{"type": "dashboard_widget", "name": "Won vs Lost", "description": "Deals closed this year", "widget_type": "card_2"}';
@@ -6211,8 +6048,6 @@ comment on view crm.pipeline_by_stage_overview is '{"type": "dashboard_widget", 
 
 comment on view crm.sales_pulse is '{"type": "dashboard_widget", "name": "Sales Pulse", "description": "Headline pipeline and bookings metrics at a glance", "widget_type": "card_6"}';
 
-comment on view crm.closing_this_month is '{"type": "dashboard_widget", "name": "Closing This Month", "description": "Open deals due to close inside the current month", "widget_type": "table_1", "resource": "opportunities", "url": "/crm/resource/opportunities"}';
-
 comment on view crm.recent_wins is '{"type": "dashboard_widget", "name": "Recent Wins", "description": "The last ten deals closed won", "widget_type": "table_1", "url": "/crm/resource/opportunities"}';
 
 comment on view crm.rep_scorecard is '{"type": "dashboard_widget", "name": "Rep Scorecard", "description": "Open pipeline, bookings and quota attainment per rep", "widget_type": "table_2", "url": "/crm/resource/sales_reps"}';
@@ -6224,14 +6059,6 @@ comment on view crm.overdue_tasks is '{"type": "dashboard_widget", "name": "Over
 comment on view crm.recent_sales_activity is '{"type": "dashboard_widget", "name": "Recent Activity", "description": "Latest interactions logged across the floor", "widget_type": "list_3", "url": "/crm/resource/activities"}';
 
 comment on view crm.top_reps is '{"type": "dashboard_widget", "name": "Top Reps", "description": "Reps ranked by closed revenue", "widget_type": "list_4", "url": "/crm/resource/sales_reps"}';
-
-comment on view crm.unassigned_leads_count is '{"type": "dashboard_widget", "name": "Unassigned Leads", "description": "Leads waiting for an owner", "widget_type": "card_1", "resource": "leads"}';
-
-comment on view crm.account_health_split is '{"type": "dashboard_widget", "name": "Account Health", "description": "Healthy accounts vs everything else", "widget_type": "card_2", "resource": "accounts"}';
-
-comment on view crm.quote_acceptance_rate is '{"type": "dashboard_widget", "name": "Quote Acceptance", "description": "Share of decided quotes that were accepted", "widget_type": "card_3", "resource": "quotes"}';
-
-comment on view crm.open_tasks_count is '{"type": "dashboard_widget", "name": "Open Tasks", "description": "Follow-ups still to do", "widget_type": "card_1", "resource": "tasks"}';
 
 ----------------------------------------------------------------
 -- Charts
@@ -6475,131 +6302,6 @@ select
   on crm.rep_scorecard_radar to "x-admin",
   "manager";
 
--- Pie: where leads come from — shown on the leads resource page
-create or replace view crm.leads_by_source_pie
-with
-  (security_invoker = true) as
-select
-  source::text as label,
-  count(*) as value
-from
-  crm.leads
-group by
-  source;
-
-revoke all on crm.leads_by_source_pie
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on crm.leads_by_source_pie to "x-admin",
-  "manager",
-  "rep";
-
--- Pie: the book by segment — shown on the accounts resource page
-create or replace view crm.accounts_by_tier_pie
-with
-  (security_invoker = true) as
-select
-  tier::text as label,
-  count(*) as value
-from
-  crm.accounts
-group by
-  tier;
-
-revoke all on crm.accounts_by_tier_pie
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on crm.accounts_by_tier_pie to "x-admin",
-  "manager",
-  "rep";
-
--- Bar: interaction mix — shown on the activities resource page
-create or replace view crm.activities_by_type_bar
-with
-  (security_invoker = true) as
-select
-  activity_type::text as label,
-  count(*) as activities,
-  count(*) filter (
-    where
-      direction = 'inbound'
-  ) as inbound,
-  count(*) filter (
-    where
-      outcome = 'connected'
-  ) as connected
-from
-  crm.activities
-group by
-  activity_type
-order by
-  activities desc;
-
-revoke all on crm.activities_by_type_bar
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on crm.activities_by_type_bar to "x-admin",
-  "manager",
-  "rep";
-
--- Line: lead flow over the last 14 days — shown on the leads page
-create or replace view crm.lead_flow_line
-with
-  (security_invoker = true) as
-select
-  to_char(d.day, 'Mon DD') as date,
-  (
-    select
-      count(*)
-    from
-      crm.leads l
-    where
-      l.created_at::date = d.day
-  ) as created,
-  (
-    select
-      count(*)
-    from
-      crm.leads l
-    where
-      l.converted_at::date = d.day
-  ) as converted
-from
-  generate_series(current_date - 13, current_date, interval '1 day') as d (day)
-order by
-  d.day;
-
-revoke all on crm.lead_flow_line
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on crm.lead_flow_line to "x-admin",
-  "manager",
-  "rep";
-
 comment on view crm.deals_by_stage_pie is '{"type": "chart", "name": "Pipeline By Stage", "description": "Open pipeline value grouped by stage", "chart_type": "pie", "format": "currency"}';
 
 comment on view crm.pipeline_by_rep_bar is '{"type": "chart", "name": "Pipeline By Rep", "description": "Open, weighted and booked revenue per rep", "chart_type": "bar", "format": "currency"}';
@@ -6609,14 +6311,6 @@ comment on view crm.deal_flow_line is '{"type": "chart", "name": "Deal Flow", "d
 comment on view crm.pipeline_composition_area is '{"type": "chart", "name": "Forecast Composition", "description": "Weekly pipeline, best case and commit by close week", "chart_type": "area", "format": "currency"}';
 
 comment on view crm.rep_scorecard_radar is '{"type": "chart", "name": "Rep Scorecard", "description": "Open deals, wins and activity per rep", "chart_type": "radar"}';
-
-comment on view crm.leads_by_source_pie is '{"type": "chart", "name": "Leads By Source", "description": "Where demand comes from", "chart_type": "pie", "resource": "leads"}';
-
-comment on view crm.accounts_by_tier_pie is '{"type": "chart", "name": "Accounts By Tier", "description": "How the book splits across segments", "chart_type": "pie", "resource": "accounts"}';
-
-comment on view crm.activities_by_type_bar is '{"type": "chart", "name": "Interaction Mix", "description": "Activity volume, inbound share and connect rate by channel", "chart_type": "bar", "resource": "activities"}';
-
-comment on view crm.lead_flow_line is '{"type": "chart", "name": "Lead Flow", "description": "Leads created and converted over 14 days", "chart_type": "line", "resource": "leads"}';
 
 ----------------------------------------------------------------
 -- Audit triggers (INSERT/UPDATE fire AFTER, DELETE must fire BEFORE

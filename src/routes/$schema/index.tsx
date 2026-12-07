@@ -11,6 +11,7 @@ import {
 
 import { DefaultHeader } from "#/components/layouts/default-header"
 import { ResourceCardGrid } from "#/components/resource/resource-grid"
+import { SchemaForms } from "#/components/form/schema-forms"
 import {
   Card,
   CardDescription,
@@ -20,12 +21,19 @@ import {
 import { Skeleton } from "#/components/ui/skeleton"
 import { formatTitle } from "#/lib/format"
 import { pageTitle } from "#/lib/page-title"
+import { formsQueryOptions } from "#/lib/supabase/data/form"
 import {
   navItemsQueryOptions,
   resourcesQueryOptions,
 } from "#/lib/supabase/data/meta"
 
 export const Route = createFileRoute("/$schema/")({
+  loader: ({ context, params }) => {
+    context.queryClient.query({
+      ...formsQueryOptions(params.schema),
+      staleTime: "static",
+    })
+  },
   head: ({ params }) => ({
     meta: [{ title: pageTitle(`${formatTitle(params.schema)}`) }],
   }),
@@ -71,6 +79,8 @@ function RouteComponent() {
   const { data: navItemGroups = [], isPending: navPending } = useQuery(
     navItemsQueryOptions(params.schema)
   )
+
+  const { data: forms = [] } = useQuery(formsQueryOptions(params.schema))
 
   const tables = resources.filter((r) => r.type === "table")
   const views = resources.filter((r) => r.type === "view")
@@ -154,6 +164,9 @@ function RouteComponent() {
             </div>
           </section>
         ) : null}
+
+        {/* Forms (only listed here — no list page, no sidebar) */}
+        <SchemaForms schema={params.schema} forms={forms} />
 
         {/* Resources */}
         <section>

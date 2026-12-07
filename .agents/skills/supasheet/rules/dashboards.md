@@ -201,4 +201,4 @@ select
 - Always `security_invoker = true` — the widget respects the viewer's RLS.
 - `select` is the only grant a widget needs; grant to `anon` only for intentionally public dashboards.
 - Widgets are per-schema — they appear on that schema's dashboard.
-- Sources: `supabase/demo.sql` (`active_projects_count`, `task_completion`, `revenue_summary`, `project_health`, `recent_tasks`, `top_clients`, `task_alerts`, `recent_invoices`, `task_velocity`, `client_snapshot`, `task_board_overview`, `recent_task_activity`, `top_task_closers`); `supasheet.get_widgets()` in `supabase/migrations/20250707023128_dashboards.sql`.
+- Sources: `supabase/demo.sql` (`active_projects_count`, `task_completion`, `revenue_summary`, `project_health`, `top_clients`, `task_alerts`, `recent_invoices`, `task_velocity`, `client_snapshot`, `task_board_overview`, `recent_task_activity`, `top_task_closers`); `supasheet.get_widgets()` in `supabase/migrations/20250707023128_dashboards.sql`.

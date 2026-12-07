@@ -89,4 +89,4 @@ select supasheet.refresh_metadata ();
 - Always `security_invoker = true`; `select` is the only grant needed.
 - Keep name/description in the comment JSON, never as extra SELECT columns.
 - Money series: add `"format": "currency"` to the comment.
-- Sources: `supabase/demo.sql` (`tasks_by_status_pie`, `projects_by_client_bar`, `revenue_trend_line`, `team_workload_radar`); `supasheet.get_charts()` in `supabase/migrations/20250707035446_charts.sql`.
+- Sources: `supabase/demo.sql` (`projects_by_client_bar`, `revenue_trend_line`, `team_workload_radar`); `supasheet.get_charts()` in `supabase/migrations/20250707035446_charts.sql`.

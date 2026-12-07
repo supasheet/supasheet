@@ -414,9 +414,12 @@ execute on FUNCTION supasheet.get_actions (text, text, text) to authenticated;
 ----------------------------------------------------------------
 drop function if exists supasheet.get_forms (text, text);
 
+drop function if exists supasheet.get_forms (text, text, text);
+
+-- Forms belong to a schema, not to a resource: every form function in the
+-- schema that the caller may execute.
 create or replace function supasheet.get_forms (
   p_schema text default null,
-  p_resource text default null,
   p_caller text default current_user
 ) returns table (
   id bigint,
@@ -436,18 +439,17 @@ set
     FROM supasheet.functions f
     WHERE f.schema = p_schema
         AND f.comment::jsonb ->> 'type' = 'form'
-        AND f.comment::jsonb ->> 'resource' = p_resource
         AND has_function_privilege(p_caller, f.id::oid, 'execute');
 $$;
 
-revoke all on FUNCTION supasheet.get_forms (text, text, text)
+revoke all on FUNCTION supasheet.get_forms (text, text)
 from
   public,
   authenticated,
   service_role;
 
 grant
-execute on FUNCTION supasheet.get_forms (text, text, text) to authenticated;
+execute on FUNCTION supasheet.get_forms (text, text) to authenticated;
 
 ----------------------------------------------------------------
 -- Function: supasheet.get_form_fields
@@ -461,14 +463,19 @@ create or replace function supasheet.get_form_fields (
 ) returns setof supasheet.columns language sql security definer
 set
   search_path = '' as $$
+    -- Only the function's input arguments become form fields: IN, INOUT and
+    -- VARIADIC. OUT and TABLE(...) columns describe the result, not the form.
+    -- proargnames / proargmodes / proallargtypes cover every argument (1-based);
+    -- proargtypes covers inputs only (oidvector, 0-based) and is the fallback
+    -- when a function has no OUT arguments (proallargtypes / proargmodes null).
     SELECT
         p.oid::int8 AS table_id,
         n.nspname::text AS schema,
         p.proname::text AS "table",
-        (p.oid || '.' || gs.i) AS id,
-        gs.i AS ordinal_position,
-        p.proargnames[gs.i]::text AS "name",
-        pg_get_function_arg_default (p.oid, gs.i) AS default_value,
+        (p.oid || '.' || arg.i) AS id,
+        arg.input_position AS ordinal_position,
+        p.proargnames[arg.i]::text AS "name",
+        pg_get_function_arg_default (p.oid, arg.i) AS default_value,
         CASE
             WHEN t.typtype = 'd' THEN CASE
                 WHEN bt.typelem <> 0::oid AND bt.typlen = -1 THEN 'ARRAY'
@@ -487,7 +494,8 @@ set
         false AS is_identity,
         NULL::text AS identity_generation,
         false AS is_generated,
-        (gs.i > (p.pronargs - p.pronargdefaults)) AS is_nullable,
+        -- Defaults always sit on the trailing input arguments.
+        (arg.input_position > (p.pronargs - p.pronargdefaults)) AS is_nullable,
         true AS is_updatable,
         false AS is_unique,
         NULL::text AS "check",
@@ -504,8 +512,15 @@ set
         NULL::text AS "comment"
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
-    CROSS JOIN LATERAL generate_subscripts(p.proargnames, 1) AS gs (i)
-    LEFT JOIN pg_type t ON t.oid = (p.proargtypes::oid[]) [gs.i - 1]
+    CROSS JOIN LATERAL (
+        SELECT
+            a.i,
+            coalesce(p.proallargtypes[a.i], (p.proargtypes::oid[]) [a.i - 1]) AS type_oid,
+            (row_number() OVER (ORDER BY a.i))::int AS input_position
+        FROM generate_subscripts(p.proargnames, 1) AS a (i)
+        WHERE coalesce(p.proargmodes[a.i], 'i') IN ('i', 'b', 'v')
+    ) AS arg
+    LEFT JOIN pg_type t ON t.oid = arg.type_oid
     LEFT JOIN pg_namespace nt ON nt.oid = t.typnamespace
     LEFT JOIN pg_type bt ON t.typtype = 'd'
         AND t.typbasetype = bt.oid
@@ -513,7 +528,7 @@ set
     WHERE n.nspname = p_schema
         AND p.proname = p_function_name
         AND has_function_privilege(p_caller, p.oid, 'execute')
-    ORDER BY gs.i;
+    ORDER BY arg.i;
 $$;
 
 revoke all on FUNCTION supasheet.get_form_fields (text, text, text)

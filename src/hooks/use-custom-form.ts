@@ -16,17 +16,16 @@ import type {
   ColumnSchema,
   DatabaseSchemas,
   DatabaseTables,
-  DatabaseViews,
   FormMeta,
   JoinClause,
   Relationship,
   TableMetadata,
   TableSchema,
 } from "#/lib/database-meta.types"
-import type { ResourceFormRow } from "#/lib/supabase/data/form"
-import { runResourceFormMutationOptions } from "#/lib/supabase/data/form"
+import type { FormRow } from "#/lib/supabase/data/form"
+import { runFormMutationOptions } from "#/lib/supabase/data/form"
 
-export function getFormMeta(form: ResourceFormRow): FormMeta {
+export function getFormMeta(form: FormRow): FormMeta {
   return (form.comment ? JSON.parse(form.comment) : {}) as FormMeta
 }
 
@@ -91,13 +90,11 @@ function buildRelationshipConfig<S extends DatabaseSchemas>(
 
 export function useCustomForm<S extends DatabaseSchemas>({
   schema,
-  resource,
   form: formRow,
   fieldsSchema,
 }: {
   schema: S
-  resource: DatabaseTables<S> | DatabaseViews<S>
-  form: ResourceFormRow<S>
+  form: FormRow<S>
   fieldsSchema: ColumnSchema<S>[]
 }) {
   const navigate = useNavigate()
@@ -109,9 +106,7 @@ export function useCustomForm<S extends DatabaseSchemas>({
     .filter((col) => !isSkippedForCreate(col))
     .map(withDisplayName)
 
-  const { mutateAsync: runResourceForm } = useMutation(
-    runResourceFormMutationOptions()
-  )
+  const { mutateAsync: runForm } = useMutation(runFormMutationOptions())
 
   const defaultValues = Object.fromEntries(
     writableCols.map((col) => [col.name ?? col.id, getCreateInitialValue(col)])
@@ -130,7 +125,9 @@ export function useCustomForm<S extends DatabaseSchemas>({
   const tableSchema: TableSchema<S> = {
     id: 0,
     schema,
-    name: resource,
+    // A form isn't a table: the function name stands in as the pseudo-table
+    // name (it already prefixes the relation constraint names).
+    name: formRow.name as DatabaseTables<S>,
     comment: JSON.stringify(tableMetaForForm),
     primary_keys: [],
     relationships,
@@ -143,11 +140,9 @@ export function useCustomForm<S extends DatabaseSchemas>({
     size: null,
   }
 
-  function goBack() {
-    navigate({
-      to: "/$schema/resource/$resource",
-      params: { schema, resource },
-    })
+  // Forms are listed on the schema overview, so that's where Cancel leads.
+  function close() {
+    navigate({ to: "/$schema", params: { schema } })
   }
 
   const form = useAppForm({
@@ -157,7 +152,7 @@ export function useCustomForm<S extends DatabaseSchemas>({
 
       let data: unknown
       try {
-        data = await runResourceForm({
+        data = await runForm({
           schema: formRow.schema,
           functionName: formRow.name,
           params: payload,
@@ -169,20 +164,24 @@ export function useCustomForm<S extends DatabaseSchemas>({
         return
       }
 
+      // A form can write to any table in its schema, so refresh all of the
+      // schema's resource data.
       queryClient.invalidateQueries({
-        queryKey: ["supasheet", "resource-data", schema, resource],
+        queryKey: ["supasheet", "resource-data", schema],
       })
       toast.success(meta.success_message ?? `${meta.name} submitted`)
 
       const formResult = toFormResult(data)
-      if (!formResult) {
-        goBack()
+      if (formResult) {
+        setResult(formResult)
         return
       }
 
-      setResult(formResult)
+      // Nothing to show: stay on the form and reset it for the next entry.
+      setResult(null)
+      form.reset()
     },
   })
 
-  return { meta, writableCols, tableSchema, form, result }
+  return { meta, writableCols, tableSchema, form, result, close }
 }

@@ -2766,8 +2766,7 @@ execute on function desk.publish_article (uuid) to "x-admin",
 "agent";
 
 ----------------------------------------------------------------
--- Custom form: log work against a ticket (listed on the "tickets"
--- resource overview). Returns a scalar uuid — the UI toasts and
+-- Custom form: log work against a ticket (listed on the schema overview). Returns a scalar uuid — the UI toasts and
 -- refreshes.
 ----------------------------------------------------------------
 create or replace function desk.log_ticket_work (
@@ -2800,7 +2799,6 @@ comment on function desk.log_ticket_work (
   text
 ) is '{
     "type": "form",
-    "resource": "tickets",
     "name": "Log work",
     "description": "Book time against a ticket without leaving the board.",
     "icon": "Clock",
@@ -2843,8 +2841,7 @@ execute on function desk.log_ticket_work (
 "agent";
 
 ----------------------------------------------------------------
--- Custom form: open a ticket on behalf of a customer (listed on the
--- "customers" resource overview). Returns a single object row via
+-- Custom form: open a ticket on behalf of a customer (listed on the schema overview). Returns a single object row via
 -- explicit OUT parameters — the UI renders the created record as a
 -- detail card.
 ----------------------------------------------------------------
@@ -2895,9 +2892,8 @@ comment on function desk.open_ticket_for_customer (
   text
 ) is '{
     "type": "form",
-    "resource": "customers",
     "name": "Open a ticket",
-    "description": "File a ticket on behalf of this account — e.g. after a phone call.",
+    "description": "File a ticket on behalf of a customer — e.g. after a phone call.",
     "icon": "TicketPlus",
     "success_message": "Ticket opened",
     "fields": {
@@ -2940,7 +2936,7 @@ execute on function desk.open_ticket_for_customer (
 
 ----------------------------------------------------------------
 -- Custom form: hand a departing agent's open queue to someone else
--- (listed on the "agents" resource overview). Returns
+-- (listed on the schema overview). Returns
 -- setof desk.tickets — the UI renders the moved rows as a table.
 ----------------------------------------------------------------
 create or replace function desk.bulk_reassign_tickets (p_from_agent_id uuid, p_to_agent_id uuid) returns setof desk.tickets language plpgsql security invoker
@@ -2962,7 +2958,6 @@ $$;
 
 comment on function desk.bulk_reassign_tickets (uuid, uuid) is '{
     "type": "form",
-    "resource": "agents",
     "name": "Reassign queue",
     "description": "Move every open ticket from one agent to another.",
     "icon": "ArrowRightLeft",
@@ -2989,8 +2984,7 @@ grant
 execute on function desk.bulk_reassign_tickets (uuid, uuid) to "x-admin";
 
 ----------------------------------------------------------------
--- Custom form: preview a team's current workload (listed on the
--- "teams" resource overview). Pure computation — no writes.
+-- Custom form: preview a team's current workload (listed on the schema overview). Pure computation — no writes.
 -- Returns setof rows via an explicit table(...) column list.
 ----------------------------------------------------------------
 create or replace function desk.preview_team_workload (
@@ -3028,9 +3022,8 @@ $$;
 
 comment on function desk.preview_team_workload (uuid, boolean) is '{
     "type": "form",
-    "resource": "teams",
     "name": "Preview workload",
-    "description": "See open ticket load, breaches and logged hours per agent on this team.",
+    "description": "See open ticket load, breaches and logged hours per agent on a team.",
     "icon": "Gauge",
     "success_message": "Workload calculated",
     "fields": {
@@ -3753,36 +3746,6 @@ select
   on desk.desk_pulse to "x-admin",
   "agent";
 
--- table_1: latest tickets
-create or replace view desk.recent_tickets
-with
-  (security_invoker = true) as
-select
-  t.reference,
-  t.subject,
-  t.status,
-  t.priority,
-  to_char(t.created_at, 'Mon DD') as created,
-  '/desk/resource/tickets/' || t.id || '/detail' as link
-from
-  desk.tickets t
-order by
-  t.created_at desc
-limit
-  10;
-
-revoke all on desk.recent_tickets
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on desk.recent_tickets to "x-admin",
-  "agent";
-
 -- table_1: tickets closest to breaching (pairs with Recent Tickets)
 create or replace view desk.breaching_soon
 with
@@ -4001,115 +3964,6 @@ select
   on desk.top_agents to "x-admin",
   "agent";
 
--- card_1: unassigned queue — shown on the tickets resource page
-create or replace view desk.unassigned_tickets_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'user-round-x' as icon,
-  'unassigned tickets' as label
-from
-  desk.tickets
-where
-  assignee_id is null
-  and status not in ('resolved', 'closed');
-
-revoke all on desk.unassigned_tickets_count
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on desk.unassigned_tickets_count to "x-admin",
-  "agent";
-
--- card_2: accounts at risk vs healthy — shown on the customers resource page
-create or replace view desk.account_health_split
-with
-  (security_invoker = true) as
-select
-  count(*) filter (
-    where
-      health = 'healthy'
-  ) as primary,
-  count(*) filter (
-    where
-      health in ('at_risk', 'churned')
-  ) as secondary,
-  'Healthy' as primary_label,
-  'At risk' as secondary_label
-from
-  desk.customers;
-
-revoke all on desk.account_health_split
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on desk.account_health_split to "x-admin",
-  "agent";
-
--- card_3: agent availability — shown on the agents resource page
-create or replace view desk.agent_availability_rate
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  round(
-    100.0 * count(*) filter (
-      where
-        availability = 'available'
-    ) / nullif(count(*), 0),
-    1
-  ) as percent
-from
-  desk.agents;
-
-revoke all on desk.agent_availability_rate
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on desk.agent_availability_rate to "x-admin",
-  "agent";
-
--- card_1: published articles — shown on the articles resource page
-create or replace view desk.published_articles_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'book-open' as icon,
-  'published articles' as label
-from
-  desk.articles
-where
-  status = 'published';
-
-revoke all on desk.published_articles_count
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on desk.published_articles_count to "x-admin",
-  "agent";
-
 comment on view desk.open_tickets_count is '{"type": "dashboard_widget", "name": "Open Tickets", "description": "Tickets not yet resolved or closed", "widget_type": "card_1"}';
 
 comment on view desk.ticket_resolution_split is '{"type": "dashboard_widget", "name": "Resolution Split", "description": "Resolved vs still-open tickets", "widget_type": "card_2"}';
@@ -4122,8 +3976,6 @@ comment on view desk.ticket_priority_overview is '{"type": "dashboard_widget", "
 
 comment on view desk.desk_pulse is '{"type": "dashboard_widget", "name": "Desk Pulse", "description": "Headline support metrics at a glance", "widget_type": "card_6"}';
 
-comment on view desk.recent_tickets is '{"type": "dashboard_widget", "name": "Recent Tickets", "description": "Latest 10 tickets", "widget_type": "table_1", "resource": "tickets", "url": "/desk/resource/tickets"}';
-
 comment on view desk.breaching_soon is '{"type": "dashboard_widget", "name": "Breaching Soon", "description": "Open tickets closest to their SLA deadline", "widget_type": "table_1"}';
 
 comment on view desk.team_performance is '{"type": "dashboard_widget", "name": "Team Performance", "description": "Volume, breaches and CSAT per team", "widget_type": "table_2", "url": "/desk/resource/teams"}';
@@ -4135,14 +3987,6 @@ comment on view desk.overdue_tickets is '{"type": "dashboard_widget", "name": "O
 comment on view desk.recent_desk_activity is '{"type": "dashboard_widget", "name": "Recent Activity", "description": "Latest ticket movements across the desk", "widget_type": "list_3", "url": "/desk/resource/tickets"}';
 
 comment on view desk.top_agents is '{"type": "dashboard_widget", "name": "Top Closers", "description": "Agents ranked by tickets closed", "widget_type": "list_4", "url": "/desk/resource/agents"}';
-
-comment on view desk.unassigned_tickets_count is '{"type": "dashboard_widget", "name": "Unassigned", "description": "Open tickets with no assignee", "widget_type": "card_1", "resource": "tickets"}';
-
-comment on view desk.account_health_split is '{"type": "dashboard_widget", "name": "Account Health", "description": "Healthy accounts vs accounts at risk", "widget_type": "card_2", "resource": "customers"}';
-
-comment on view desk.agent_availability_rate is '{"type": "dashboard_widget", "name": "Agent Availability", "description": "Share of the roster currently available", "widget_type": "card_3", "resource": "agents"}';
-
-comment on view desk.published_articles_count is '{"type": "dashboard_widget", "name": "Published Articles", "description": "Live knowledge base articles", "widget_type": "card_1", "resource": "articles"}';
 
 ----------------------------------------------------------------
 -- Charts
@@ -4314,106 +4158,6 @@ select
   on desk.team_workload_radar to "x-admin",
   "agent";
 
--- Pie: tickets by channel — shown on the tickets resource page
-create or replace view desk.tickets_by_channel_pie
-with
-  (security_invoker = true) as
-select
-  channel::text as label,
-  count(*) as value
-from
-  desk.tickets
-group by
-  channel;
-
-revoke all on desk.tickets_by_channel_pie
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on desk.tickets_by_channel_pie to "x-admin",
-  "agent";
-
--- Pie: accounts by tier — shown on the customers resource page
-create or replace view desk.customers_by_tier_pie
-with
-  (security_invoker = true) as
-select
-  tier::text as label,
-  count(*) as value
-from
-  desk.customers
-group by
-  tier;
-
-revoke all on desk.customers_by_tier_pie
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on desk.customers_by_tier_pie to "x-admin",
-  "agent";
-
--- Bar: knowledge base pipeline — shown on the articles resource page
-create or replace view desk.articles_by_status_bar
-with
-  (security_invoker = true) as
-select
-  status::text as label,
-  count(*) as articles,
-  coalesce(sum(view_count), 0) as views
-from
-  desk.articles
-group by
-  status;
-
-revoke all on desk.articles_by_status_bar
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on desk.articles_by_status_bar to "x-admin",
-  "agent";
-
--- Radar: CSAT and load per agent — shown on the agents resource page
-create or replace view desk.agent_scorecard_radar
-with
-  (security_invoker = true) as
-select
-  a.name as metric,
-  count(t.id) as tickets,
-  coalesce(round(avg(t.satisfaction_score)::numeric, 2), 0) as csat
-from
-  desk.agents a
-  left join desk.tickets t on t.assignee_id = a.id
-group by
-  a.id,
-  a.name;
-
-revoke all on desk.agent_scorecard_radar
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on desk.agent_scorecard_radar to "x-admin",
-  "agent";
-
 comment on view desk.tickets_by_status_pie is '{"type": "chart", "name": "Tickets By Status", "description": "Ticket count grouped by pipeline status", "chart_type": "pie"}';
 
 comment on view desk.tickets_by_category_bar is '{"type": "chart", "name": "Tickets By Category", "description": "Volume, resolution and breaches per category", "chart_type": "bar"}';
@@ -4423,14 +4167,6 @@ comment on view desk.ticket_volume_line is '{"type": "chart", "name": "Daily Vol
 comment on view desk.ticket_backlog_area is '{"type": "chart", "name": "Backlog Composition", "description": "Weekly backlog split across active, waiting and done", "chart_type": "area"}';
 
 comment on view desk.team_workload_radar is '{"type": "chart", "name": "Team Workload", "description": "Ticket load per support team", "chart_type": "radar"}';
-
-comment on view desk.tickets_by_channel_pie is '{"type": "chart", "name": "Tickets By Channel", "description": "Where requests come in from", "chart_type": "pie", "resource": "tickets"}';
-
-comment on view desk.customers_by_tier_pie is '{"type": "chart", "name": "Accounts By Tier", "description": "Distribution of accounts across plans", "chart_type": "pie", "resource": "customers"}';
-
-comment on view desk.articles_by_status_bar is '{"type": "chart", "name": "Knowledge Pipeline", "description": "Articles and views by editorial status", "chart_type": "bar", "resource": "articles"}';
-
-comment on view desk.agent_scorecard_radar is '{"type": "chart", "name": "Agent Scorecard", "description": "Ticket load and CSAT per agent", "chart_type": "radar", "resource": "agents"}';
 
 ----------------------------------------------------------------
 -- Audit triggers (INSERT/UPDATE fire AFTER, DELETE must fire BEFORE

@@ -1,31 +1,24 @@
-import { CustomFormResult } from "#/components/resource/custom-form-result"
+import { CustomFormResult } from "#/components/form/custom-form-result"
 import { ResourceFormLayout } from "#/components/resource/resource-form-layout"
 import { useCustomForm } from "#/hooks/use-custom-form"
-import type {
-  ColumnSchema,
-  DatabaseSchemas,
-  DatabaseTables,
-  DatabaseViews,
-} from "#/lib/database-meta.types"
-import type { ResourceFormRow } from "#/lib/supabase/data/form"
+import type { ColumnSchema, DatabaseSchemas } from "#/lib/database-meta.types"
+import type { FormRow } from "#/lib/supabase/data/form"
 
 export function CustomForm<S extends DatabaseSchemas>({
   schema,
-  resource,
   form: formRow,
   fieldsSchema,
 }: {
   schema: S
-  resource: DatabaseTables<S> | DatabaseViews<S>
-  form: ResourceFormRow<S>
+  form: FormRow<S>
   fieldsSchema: ColumnSchema<S>[]
 }) {
-  const { meta, writableCols, tableSchema, form, result } = useCustomForm({
-    schema,
-    resource,
-    form: formRow,
-    fieldsSchema,
-  })
+  const { meta, writableCols, tableSchema, form, result, close } =
+    useCustomForm({
+      schema,
+      form: formRow,
+      fieldsSchema,
+    })
 
   return (
     <div className="space-y-4">
@@ -47,6 +40,7 @@ export function CustomForm<S extends DatabaseSchemas>({
           form={form}
           mode="create"
           headerTitle={meta.name}
+          onCancel={close}
         />
       </form>
       {result && <CustomFormResult result={result} />}

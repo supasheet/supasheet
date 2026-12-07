@@ -9,7 +9,7 @@ import type { ErrorComponentProps } from "@tanstack/react-router"
 import { AlertCircleIcon, FileXIcon } from "lucide-react"
 
 import { DefaultHeader } from "#/components/layouts/default-header"
-import { CustomForm } from "#/components/resource/custom-form"
+import { CustomForm } from "#/components/form/custom-form"
 import { Button } from "#/components/ui/button"
 import { Card, CardContent, CardHeader } from "#/components/ui/card"
 import {
@@ -24,41 +24,38 @@ import { getFormMeta } from "#/hooks/use-custom-form"
 import { formatTitle } from "#/lib/format"
 import { pageTitle } from "#/lib/page-title"
 import {
-  resourceFormFieldsQueryOptions,
-  resourceFormsQueryOptions,
+  formFieldsQueryOptions,
+  formsQueryOptions,
 } from "#/lib/supabase/data/form"
 
-export const Route = createFileRoute(
-  "/$schema/resource/$resource/form/$formid"
-)({
-  loader: async ({ context, params: { schema, resource, formid } }) => {
+// A schema's custom form. Forms have no list page: they're listed on the
+// schema overview, which is where the breadcrumb leads.
+export const Route = createFileRoute("/$schema/form/$formid")({
+  loader: async ({ context, params: { schema, formid } }) => {
     const forms = await context.queryClient.query({
-      ...resourceFormsQueryOptions(schema, resource),
+      ...formsQueryOptions(schema),
       staleTime: "static",
     })
     const formRow = forms.find((form) => form.name === formid)
     if (!formRow) throw notFound()
 
     const fieldsSchema = await context.queryClient.query({
-      ...resourceFormFieldsQueryOptions(schema, formid),
+      ...formFieldsQueryOptions(schema, formid),
       staleTime: "static",
     })
 
     return { formRow, fieldsSchema }
   },
   head: ({ params }) => ({
-    meta: [{ title: pageTitle(`Form | ${formatTitle(params.resource)}`) }],
+    meta: [{ title: pageTitle(`Form | ${formatTitle(params.schema)}`) }],
   }),
   pendingComponent: () => {
-    const { schema, resource } = Route.useParams()
+    const { schema } = Route.useParams()
     return (
       <>
         <DefaultHeader
           breadcrumbs={[
-            {
-              title: formatTitle(resource),
-              url: `/${schema}/resource/${resource}`,
-            },
+            { title: formatTitle(schema), url: `/${schema}` },
             { title: "Form" },
           ]}
         />
@@ -84,16 +81,13 @@ export const Route = createFileRoute(
   },
   component: RouteComponent,
   errorComponent: ({ error }: ErrorComponentProps) => {
-    const { schema, resource } = Route.useParams()
+    const { schema } = Route.useParams()
     const router = useRouter()
     return (
       <>
         <DefaultHeader
           breadcrumbs={[
-            {
-              title: formatTitle(resource),
-              url: `/${schema}/resource/${resource}`,
-            },
+            { title: formatTitle(schema), url: `/${schema}` },
             { title: "Form" },
           ]}
         />
@@ -112,9 +106,7 @@ export const Route = createFileRoute(
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() =>
-                  router.navigate({ to: `/${schema}/resource/${resource}` })
-                }
+                onClick={() => router.navigate({ to: `/${schema}` })}
               >
                 Go Back
               </Button>
@@ -125,15 +117,12 @@ export const Route = createFileRoute(
     )
   },
   notFoundComponent: () => {
-    const { schema, resource } = Route.useParams()
+    const { schema } = Route.useParams()
     return (
       <>
         <DefaultHeader
           breadcrumbs={[
-            {
-              title: formatTitle(resource),
-              url: `/${schema}/resource/${resource}`,
-            },
+            { title: formatTitle(schema), url: `/${schema}` },
             { title: "Form" },
           ]}
         />
@@ -145,11 +134,8 @@ export const Route = createFileRoute(
               </EmptyMedia>
               <EmptyTitle>Form not found</EmptyTitle>
               <EmptyDescription>
-                <Link
-                  to="/$schema/resource/$resource"
-                  params={{ schema, resource }}
-                >
-                  Back to {formatTitle(resource)}
+                <Link to="/$schema" params={{ schema }}>
+                  Back to {formatTitle(schema)}
                 </Link>
               </EmptyDescription>
             </EmptyHeader>
@@ -161,7 +147,7 @@ export const Route = createFileRoute(
 })
 
 function RouteComponent() {
-  const { schema, resource } = Route.useParams()
+  const { schema } = Route.useParams()
   const { formRow, fieldsSchema } = Route.useLoaderData()
   const meta = getFormMeta(formRow)
 
@@ -169,10 +155,7 @@ function RouteComponent() {
     <>
       <DefaultHeader
         breadcrumbs={[
-          {
-            title: formatTitle(resource),
-            url: `/${schema}/resource/${resource}`,
-          },
+          { title: formatTitle(schema), url: `/${schema}` },
           { title: meta.name },
         ]}
       />
@@ -180,7 +163,6 @@ function RouteComponent() {
         <div className="mx-auto w-full max-w-5xl px-4 py-4">
           <CustomForm
             schema={schema}
-            resource={resource}
             form={formRow}
             fieldsSchema={fieldsSchema}
           />

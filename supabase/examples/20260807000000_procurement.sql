@@ -5324,7 +5324,6 @@ $$;
 
 comment on function procurement.award_rfq (uuid, uuid, text) is '{
     "type": "form",
-    "resource": "rfqs",
     "name": "Award RFQ",
     "description": "Pick the winning supplier. Every other live quote is rejected automatically.",
     "icon": "Trophy",
@@ -5394,7 +5393,6 @@ $$;
 
 comment on function procurement.convert_requisition_to_po (uuid, uuid, date, uuid) is '{
     "type": "form",
-    "resource": "purchase_requisitions",
     "name": "Convert to Order",
     "description": "Turn an approved requisition into a purchase order, carrying every line across.",
     "icon": "ArrowRightCircle",
@@ -5452,9 +5450,8 @@ comment on function procurement.record_invoice_payment (
   varchar
 ) is '{
     "type": "form",
-    "resource": "vendor_invoices",
     "name": "Record Payment",
-    "description": "Log money sent against this invoice. Refused past the outstanding balance.",
+    "description": "Log money sent against a vendor invoice. Refused past the outstanding balance.",
     "icon": "BadgeDollarSign",
     "success_message": "Payment recorded",
     "fields": {

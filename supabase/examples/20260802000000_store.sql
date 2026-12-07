@@ -5536,8 +5536,7 @@ execute on function store.archive_product (uuid) to "x-admin",
 "merchandiser";
 
 ----------------------------------------------------------------
--- Custom form: receive stock (listed on the "warehouses" resource
--- overview). Returns a scalar uuid — the UI toasts and refreshes.
+-- Custom form: receive stock (listed on the schema overview). Returns a scalar uuid — the UI toasts and refreshes.
 ----------------------------------------------------------------
 create or replace function store.receive_stock (
   p_warehouse_id uuid,
@@ -5585,9 +5584,8 @@ $$;
 
 comment on function store.receive_stock (uuid, uuid, integer, numeric, varchar, varchar) is '{
     "type": "form",
-    "resource": "warehouses",
     "name": "Receive stock",
-    "description": "Book a delivery into this location and update the last purchase price.",
+    "description": "Book a delivery into a location and update the last purchase price.",
     "icon": "PackageCheck",
     "success_message": "Stock received",
     "fields": {
@@ -5614,8 +5612,7 @@ execute on function store.receive_stock (uuid, uuid, integer, numeric, varchar, 
 "fulfillment";
 
 ----------------------------------------------------------------
--- Custom form: take an order over the phone (listed on the
--- "customers" resource overview). Returns a single object row via
+-- Custom form: take an order over the phone (listed on the schema overview). Returns a single object row via
 -- explicit OUT parameters — the UI renders the created record as a
 -- detail card.
 ----------------------------------------------------------------
@@ -5699,9 +5696,8 @@ comment on function store.create_manual_order (
   boolean
 ) is '{
     "type": "form",
-    "resource": "customers",
     "name": "Take an order",
-    "description": "Raise an order on behalf of this customer — e.g. over the phone.",
+    "description": "Raise an order on behalf of a customer — e.g. over the phone.",
     "icon": "ShoppingCart",
     "success_message": "Order created",
     "fields": {
@@ -5746,8 +5742,7 @@ execute on function store.create_manual_order (
 "fulfillment";
 
 ----------------------------------------------------------------
--- Custom form: reprice a brand (listed on the "brands" resource
--- overview). Returns setof store.products — the UI renders the
+-- Custom form: reprice a brand (listed on the schema overview). Returns setof store.products — the UI renders the
 -- repriced rows as a table.
 ----------------------------------------------------------------
 create or replace function store.bulk_reprice (
@@ -5786,9 +5781,8 @@ $$;
 
 comment on function store.bulk_reprice (uuid, numeric, boolean) is '{
     "type": "form",
-    "resource": "brands",
     "name": "Reprice brand",
-    "description": "Move every price for this brand by a percentage — positive to raise, negative to discount.",
+    "description": "Move every price for a brand by a percentage — positive to raise, negative to discount.",
     "icon": "Percent",
     "success_message": "Prices updated",
     "fields": {
@@ -5814,8 +5808,7 @@ execute on function store.bulk_reprice (uuid, numeric, boolean) to "x-admin",
 "merchandiser";
 
 ----------------------------------------------------------------
--- Custom form: what to reorder (listed on the "warehouses" resource
--- overview). Pure computation — no writes. Returns setof rows via
+-- Custom form: what to reorder (listed on the schema overview). Pure computation — no writes. Returns setof rows via
 -- an explicit table(...) column list.
 ----------------------------------------------------------------
 create or replace function store.preview_restock_plan (
@@ -5869,9 +5862,8 @@ $$;
 
 comment on function store.preview_restock_plan (uuid, boolean) is '{
     "type": "form",
-    "resource": "warehouses",
     "name": "Restock plan",
-    "description": "What this location needs to reorder, what it will cost and how long it takes to arrive.",
+    "description": "What a location needs to reorder, what it will cost and how long it takes to arrive.",
     "icon": "ClipboardList",
     "success_message": "Restock plan calculated",
     "fields": {
@@ -6927,39 +6919,6 @@ select
   "merchandiser",
   "fulfillment";
 
--- table_1: the newest orders
-create or replace view store.recent_orders
-with
-  (security_invoker = true) as
-select
-  o.order_number,
-  c.name as customer,
-  o.status,
-  round(o.grand_total, 0) as total,
-  to_char(o.placed_at, 'Mon DD') as placed,
-  '/store/resource/orders/' || o.id || '/detail' as link
-from
-  store.orders o
-  join store.customers c on c.id = o.customer_id
-order by
-  o.placed_at desc
-limit
-  10;
-
-revoke all on store.recent_orders
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on store.recent_orders to "x-admin",
-  "merchandiser",
-  "fulfillment",
-  "support";
-
 -- table_1: the dispatch queue (pairs with Recent Orders)
 create or replace view store.orders_to_ship
 with
@@ -7184,132 +7143,6 @@ select
   "merchandiser",
   "support";
 
--- card_1: moderation queue — shown on the reviews resource page
-create or replace view store.pending_reviews_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'star' as icon,
-  'reviews awaiting moderation' as label
-from
-  store.reviews
-where
-  status = 'pending';
-
-revoke all on store.pending_reviews_count
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on store.pending_reviews_count to "x-admin",
-  "merchandiser";
-
--- card_2: healthy against short — shown on the inventory page
-create or replace view store.stock_health_split
-with
-  (security_invoker = true) as
-select
-  count(*) filter (
-    where
-      not is_below_reorder_point
-  ) as primary,
-  count(*) filter (
-    where
-      is_below_reorder_point
-  ) as secondary,
-  'Healthy' as primary_label,
-  'Below Reorder' as secondary_label
-from
-  store.inventory_levels;
-
-revoke all on store.stock_health_split
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on store.stock_health_split to "x-admin",
-  "fulfillment",
-  "merchandiser";
-
--- card_3: return rate — shown on the returns resource page
-create or replace view store.return_rate_card
-with
-  (security_invoker = true) as
-select
-  (
-    select
-      count(*)
-    from
-      store.return_requests
-  ) as value,
-  round(
-    100.0 * (
-      select
-        count(*)
-      from
-        store.return_requests
-    ) / nullif(
-      (
-        select
-          count(*)
-        from
-          store.orders
-        where
-          status <> 'cancelled'
-      ),
-      0
-    ),
-    1
-  ) as percent;
-
-revoke all on store.return_rate_card
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on store.return_rate_card to "x-admin",
-  "fulfillment",
-  "merchandiser",
-  "support";
-
--- card_1: live promotions — shown on the discounts resource page
-create or replace view store.active_discounts_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'ticket-percent' as icon,
-  'live promotions' as label
-from
-  store.discounts
-where
-  status = 'active';
-
-revoke all on store.active_discounts_count
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on store.active_discounts_count to "x-admin",
-  "merchandiser";
-
 comment on view store.open_orders_count is '{"type": "dashboard_widget", "name": "Open Orders", "description": "Orders still being worked", "widget_type": "card_1"}';
 
 comment on view store.payment_split is '{"type": "dashboard_widget", "name": "Payment Split", "description": "Settled orders vs outstanding balances", "widget_type": "card_2"}';
@@ -7322,8 +7155,6 @@ comment on view store.revenue_by_channel_overview is '{"type": "dashboard_widget
 
 comment on view store.store_pulse is '{"type": "dashboard_widget", "name": "Store Pulse", "description": "Trading, dispatch and stock at a glance", "widget_type": "card_6"}';
 
-comment on view store.recent_orders is '{"type": "dashboard_widget", "name": "Recent Orders", "description": "The last ten orders placed", "widget_type": "table_1", "resource": "orders", "url": "/store/resource/orders"}';
-
 comment on view store.orders_to_ship is '{"type": "dashboard_widget", "name": "Dispatch Queue", "description": "Paid and confirmed orders waiting to go out", "widget_type": "table_1", "url": "/store/resource/orders"}';
 
 comment on view store.top_products is '{"type": "dashboard_widget", "name": "Top Products", "description": "Units and revenue by product", "widget_type": "table_2", "url": "/store/resource/products"}';
@@ -7335,14 +7166,6 @@ comment on view store.pending_returns is '{"type": "dashboard_widget", "name": "
 comment on view store.recent_store_activity is '{"type": "dashboard_widget", "name": "Recent Activity", "description": "The latest movements across the order book", "widget_type": "list_3", "url": "/store/resource/orders"}';
 
 comment on view store.top_customers is '{"type": "dashboard_widget", "name": "Top Customers", "description": "Customers ranked by lifetime spend", "widget_type": "list_4", "url": "/store/resource/customers"}';
-
-comment on view store.pending_reviews_count is '{"type": "dashboard_widget", "name": "Awaiting Moderation", "description": "Reviews queued for a decision", "widget_type": "card_1", "resource": "reviews"}';
-
-comment on view store.stock_health_split is '{"type": "dashboard_widget", "name": "Stock Health", "description": "Healthy stock lines vs those below reorder", "widget_type": "card_2", "resource": "inventory_levels"}';
-
-comment on view store.return_rate_card is '{"type": "dashboard_widget", "name": "Return Rate", "description": "Returns as a share of live orders", "widget_type": "card_3", "resource": "return_requests"}';
-
-comment on view store.active_discounts_count is '{"type": "dashboard_widget", "name": "Live Promotions", "description": "Discounts currently running", "widget_type": "card_1", "resource": "discounts"}';
 
 ----------------------------------------------------------------
 -- Charts
@@ -7539,132 +7362,6 @@ select
   on store.category_scorecard_radar to "x-admin",
   "merchandiser";
 
--- Pie: where orders come from — shown on the orders resource page
-create or replace view store.orders_by_channel_pie
-with
-  (security_invoker = true) as
-select
-  channel::text as label,
-  count(*) as value
-from
-  store.orders
-where
-  status <> 'cancelled'
-group by
-  channel;
-
-revoke all on store.orders_by_channel_pie
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on store.orders_by_channel_pie to "x-admin",
-  "merchandiser",
-  "fulfillment";
-
--- Pie: the book by segment — shown on the customers resource page
-create or replace view store.customers_by_group_pie
-with
-  (security_invoker = true) as
-select
-  customer_group::text as label,
-  count(*) as value
-from
-  store.customers
-group by
-  customer_group;
-
-revoke all on store.customers_by_group_pie
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on store.customers_by_group_pie to "x-admin",
-  "merchandiser",
-  "support";
-
--- Bar: the rating distribution — shown on the reviews resource page
-create or replace view store.reviews_by_rating_bar
-with
-  (security_invoker = true) as
-select
-  round(rating)::text || ' star' as label,
-  count(*) as reviews,
-  count(*) filter (
-    where
-      is_verified_purchase
-  ) as verified
-from
-  store.reviews
-where
-  status = 'approved'
-group by
-  round(rating)
-order by
-  round(rating) desc;
-
-revoke all on store.reviews_by_rating_bar
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on store.reviews_by_rating_bar to "x-admin",
-  "merchandiser";
-
--- Line: stock in and out — shown on the ledger resource page
-create or replace view store.inventory_flow_line
-with
-  (security_invoker = true) as
-select
-  to_char(d.day, 'Mon DD') as date,
-  (
-    select
-      coalesce(sum(m.quantity), 0)
-    from
-      store.inventory_movements m
-    where
-      m.occurred_at::date = d.day
-      and m.quantity > 0
-  ) as goods_in,
-  (
-    select
-      coalesce(abs(sum(m.quantity)), 0)
-    from
-      store.inventory_movements m
-    where
-      m.occurred_at::date = d.day
-      and m.quantity < 0
-  ) as goods_out
-from
-  generate_series(current_date - 13, current_date, interval '1 day') as d (day)
-order by
-  d.day;
-
-revoke all on store.inventory_flow_line
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
-grant
-select
-  on store.inventory_flow_line to "x-admin",
-  "fulfillment",
-  "merchandiser";
-
 comment on view store.orders_by_status_pie is '{"type": "chart", "name": "Orders By Status", "description": "The order book grouped by status", "chart_type": "pie"}';
 
 comment on view store.revenue_by_category_bar is '{"type": "chart", "name": "Revenue By Category", "description": "Revenue, units and range depth per category", "chart_type": "bar", "format": "currency"}';
@@ -7674,14 +7371,6 @@ comment on view store.daily_sales_line is '{"type": "chart", "name": "Daily Sale
 comment on view store.revenue_composition_area is '{"type": "chart", "name": "Revenue By Channel", "description": "Weekly revenue split across sales channels", "chart_type": "area", "format": "currency"}';
 
 comment on view store.category_scorecard_radar is '{"type": "chart", "name": "Category Scorecard", "description": "Range depth, units sold and rating per category", "chart_type": "radar"}';
-
-comment on view store.orders_by_channel_pie is '{"type": "chart", "name": "Orders By Channel", "description": "Where orders are placed", "chart_type": "pie", "resource": "orders"}';
-
-comment on view store.customers_by_group_pie is '{"type": "chart", "name": "Customers By Segment", "description": "How the book splits across segments", "chart_type": "pie", "resource": "customers"}';
-
-comment on view store.reviews_by_rating_bar is '{"type": "chart", "name": "Rating Distribution", "description": "Approved reviews by star rating", "chart_type": "bar", "resource": "reviews"}';
-
-comment on view store.inventory_flow_line is '{"type": "chart", "name": "Stock Flow", "description": "Units received against units shipped over 14 days", "chart_type": "line", "resource": "inventory_movements"}';
 
 ----------------------------------------------------------------
 -- Audit triggers (INSERT/UPDATE fire AFTER, DELETE must fire BEFORE

@@ -5578,7 +5578,6 @@ comment on function finance.record_receipt (
   varchar
 ) is '{
     "type": "form",
-    "resource": "customers",
     "name": "Record a receipt",
     "description": "Bank the money and apply it to the oldest open invoices first. Anything left over stays unallocated.",
     "icon": "ArrowDownToLine",
@@ -5662,7 +5661,6 @@ $$;
 
 comment on function finance.quick_entry (date, uuid, uuid, numeric, varchar, uuid, boolean) is '{
     "type": "form",
-    "resource": "journals",
     "name": "Quick entry",
     "description": "One debit, one credit, balanced by construction. Leave it as a draft if somebody else has to review it.",
     "icon": "Zap",
@@ -5732,7 +5730,6 @@ $$;
 
 comment on function finance.open_fiscal_year (integer, boolean) is '{
     "type": "form",
-    "resource": "fiscal_periods",
     "name": "Open a fiscal year",
     "description": "Create all twelve periods for a year in one go.",
     "icon": "CalendarPlus",
@@ -5858,7 +5855,6 @@ $$;
 
 comment on function finance.run_depreciation (uuid, boolean) is '{
     "type": "form",
-    "resource": "fixed_assets",
     "name": "Run depreciation",
     "description": "Charge one month against every asset still carrying book value and post it as a single entry.",
     "icon": "TrendingDown",
@@ -6498,42 +6494,6 @@ from
 where
   is_active;
 
-create or replace view finance.overdue_receivables_count
-with
-  (security_invoker = true) as
-select
-  round(coalesce(sum(balance_due), 0), 2) as value,
-  'triangle-alert' as icon,
-  'overdue and unpaid' as label
-from
-  finance.invoices
-where
-  status = 'overdue';
-
-create or replace view finance.claims_awaiting_decision
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'wallet' as icon,
-  'claims waiting on finance' as label
-from
-  finance.expense_claims
-where
-  status = 'submitted';
-
-create or replace view finance.unreconciled_lines_count
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  'arrow-left-right' as icon,
-  'statement lines to match' as label
-from
-  finance.bank_transactions
-where
-  status = 'unreconciled';
-
 create or replace view finance.cash_in_out_split
 with
   (security_invoker = true) as
@@ -6565,17 +6525,6 @@ from
 where
   payment_date >= current_date - 90;
 
-create or replace view finance.invoiced_vs_collected
-with
-  (security_invoker = true) as
-select
-  round(coalesce(sum(invoiced_total), 0), 2) as primary,
-  round(coalesce(sum(paid_total), 0), 2) as secondary,
-  'Invoiced' as primary_label,
-  'Collected' as secondary_label
-from
-  finance.customers;
-
 create or replace view finance.collection_rate
 with
   (security_invoker = true) as
@@ -6589,24 +6538,6 @@ from
   finance.invoices
 where
   status not in ('draft', 'void');
-
-create or replace view finance.budget_consumed_rate
-with
-  (security_invoker = true) as
-select
-  count(*) as value,
-  round(
-    100.0 * coalesce(sum(actual_amount), 0) / nullif(sum(budget_amount), 0),
-    1
-  ) as percent
-from
-  finance.budgets
-where
-  fiscal_year = extract(
-    year
-    from
-      current_date
-  );
 
 create or replace view finance.receivables_by_age
 with
@@ -6835,27 +6766,6 @@ select
     )
   ) as metrics;
 
-create or replace view finance.invoices_due_next
-with
-  (security_invoker = true) as
-select
-  i.invoice_number,
-  c.name as customer,
-  i.balance_due,
-  to_char(i.due_date, 'Mon DD') as due,
-  i.days_overdue,
-  '/finance/resource/invoices/' || i.id || '/detail' as link
-from
-  finance.invoices i
-  join finance.customers c on c.id = i.customer_id
-where
-  i.status in ('sent', 'partially_paid', 'overdue')
-  and i.balance_due > 0
-order by
-  i.due_date
-limit
-  10;
-
 create or replace view finance.bills_to_pay
 with
   (security_invoker = true) as
@@ -6980,24 +6890,7 @@ order by
 limit
   10;
 
-revoke all on finance.cash_on_hand,
-finance.overdue_receivables_count,
-finance.claims_awaiting_decision,
-finance.unreconciled_lines_count,
-finance.cash_in_out_split,
-finance.invoiced_vs_collected,
-finance.collection_rate,
-finance.budget_consumed_rate,
-finance.receivables_by_age,
-finance.ledger_position_overview,
-finance.finance_pulse,
-finance.invoices_due_next,
-finance.bills_to_pay,
-finance.customer_scorecard,
-finance.journals_awaiting_posting,
-finance.overdue_watchlist,
-finance.recent_ledger_activity,
-finance.top_revenue_customers
+revoke all on finance.cash_on_hand, finance.cash_in_out_split, finance.collection_rate, finance.receivables_by_age, finance.ledger_position_overview, finance.finance_pulse, finance.bills_to_pay, finance.customer_scorecard, finance.journals_awaiting_posting, finance.overdue_watchlist, finance.recent_ledger_activity, finance.top_revenue_customers
 from
   public,
   anon,
@@ -7006,50 +6899,21 @@ from
 
 grant
 select
-  on finance.cash_on_hand,
-  finance.overdue_receivables_count,
-  finance.claims_awaiting_decision,
-  finance.unreconciled_lines_count,
-  finance.cash_in_out_split,
-  finance.invoiced_vs_collected,
-  finance.collection_rate,
-  finance.budget_consumed_rate,
-  finance.receivables_by_age,
-  finance.ledger_position_overview,
-  finance.finance_pulse,
-  finance.invoices_due_next,
-  finance.bills_to_pay,
-  finance.customer_scorecard,
-  finance.journals_awaiting_posting,
-  finance.overdue_watchlist,
-  finance.recent_ledger_activity,
-  finance.top_revenue_customers to "x-admin",
+  on finance.cash_on_hand, finance.cash_in_out_split, finance.collection_rate, finance.receivables_by_age, finance.ledger_position_overview, finance.finance_pulse, finance.bills_to_pay, finance.customer_scorecard, finance.journals_awaiting_posting, finance.overdue_watchlist, finance.recent_ledger_activity, finance.top_revenue_customers to "x-admin",
   "accountant",
   "finance-auditor";
 
 comment on view finance.cash_on_hand is '{"type": "dashboard_widget", "name": "Cash On Hand", "description": "What the ledger says is in the bank", "widget_type": "card_1"}';
 
-comment on view finance.overdue_receivables_count is '{"type": "dashboard_widget", "name": "Overdue", "description": "Money owed past its due date", "widget_type": "card_1", "resource": "invoices"}';
-
-comment on view finance.claims_awaiting_decision is '{"type": "dashboard_widget", "name": "Claims To Decide", "description": "Expense claims sitting with finance", "widget_type": "card_1", "resource": "expense_claims"}';
-
-comment on view finance.unreconciled_lines_count is '{"type": "dashboard_widget", "name": "To Reconcile", "description": "Statement lines with no match yet", "widget_type": "card_1", "resource": "bank_transactions"}';
-
 comment on view finance.cash_in_out_split is '{"type": "dashboard_widget", "name": "Cash In vs Out", "description": "Ninety days of movement", "widget_type": "card_2"}';
 
-comment on view finance.invoiced_vs_collected is '{"type": "dashboard_widget", "name": "Invoiced vs Collected", "description": "How much of what was billed has actually landed", "widget_type": "card_2", "resource": "customers"}';
-
 comment on view finance.collection_rate is '{"type": "dashboard_widget", "name": "Collection Rate", "description": "Share of issued invoices collected", "widget_type": "card_3"}';
-
-comment on view finance.budget_consumed_rate is '{"type": "dashboard_widget", "name": "Budget Consumed", "description": "Actual against plan for the current year", "widget_type": "card_3", "resource": "budgets"}';
 
 comment on view finance.receivables_by_age is '{"type": "dashboard_widget", "name": "Receivables By Age", "description": "How the open invoices are aging", "widget_type": "card_4"}';
 
 comment on view finance.ledger_position_overview is '{"type": "dashboard_widget", "name": "Ledger Position", "description": "The chart of accounts at a glance", "widget_type": "card_5"}';
 
 comment on view finance.finance_pulse is '{"type": "dashboard_widget", "name": "Finance Pulse", "description": "Drafts, periods, positions and cash in one row", "widget_type": "card_6"}';
-
-comment on view finance.invoices_due_next is '{"type": "dashboard_widget", "name": "Due Next", "description": "The invoices to chase first", "widget_type": "table_1", "resource": "invoices", "url": "/finance/resource/invoices"}';
 
 comment on view finance.bills_to_pay is '{"type": "dashboard_widget", "name": "Bills To Pay", "description": "Approved bills waiting on a payment run", "widget_type": "table_1", "url": "/finance/resource/bills"}';
 
@@ -7108,98 +6972,6 @@ where
   starts_on >= (current_date - interval '12 months')
 order by
   starts_on;
-
-create or replace view finance.receivables_aging_pie
-with
-  (security_invoker = true) as
-select
-  case
-    when days_overdue = 0 then 'Current'
-    when days_overdue <= 30 then '1-30 days'
-    when days_overdue <= 60 then '31-60 days'
-    when days_overdue <= 90 then '61-90 days'
-    else '90+ days'
-  end as label,
-  round(sum(balance_due), 0) as value
-from
-  finance.invoices
-where
-  status in ('sent', 'partially_paid', 'overdue')
-  and balance_due > 0
-group by
-  1
-having
-  sum(balance_due) > 0;
-
-create or replace view finance.expense_by_category_pie
-with
-  (security_invoker = true) as
-select
-  initcap(replace(l.category::text, '_', ' ')) as label,
-  round(sum(l.gross_amount), 0) as value
-from
-  finance.expense_lines l
-  join finance.expense_claims c on c.id = l.claim_id
-where
-  c.status in ('approved', 'reimbursed')
-group by
-  1
-having
-  sum(l.gross_amount) > 0;
-
-create or replace view finance.top_customers_bar
-with
-  (security_invoker = true) as
-select
-  c.name as label,
-  round(c.invoiced_total, 0) as invoiced,
-  round(c.paid_total, 0) as collected,
-  round(c.outstanding_total, 0) as outstanding
-from
-  finance.customers c
-where
-  c.invoiced_total > 0
-order by
-  c.invoiced_total desc
-limit
-  10;
-
-create or replace view finance.budget_vs_actual_bar
-with
-  (security_invoker = true) as
-select
-  coalesce(cc.code, a.code) as label,
-  round(sum(b.budget_amount), 0) as budget,
-  round(sum(b.actual_amount), 0) as actual
-from
-  finance.budgets b
-  join finance.accounts a on a.id = b.account_id
-  left join finance.cost_centers cc on cc.id = b.cost_center_id
-where
-  b.fiscal_year = extract(
-    year
-    from
-      current_date
-  )
-group by
-  1
-order by
-  sum(b.budget_amount) desc
-limit
-  12;
-
-create or replace view finance.payment_method_pie
-with
-  (security_invoker = true) as
-select
-  initcap(replace(method::text, '_', ' ')) as label,
-  round(sum(amount), 0) as value
-from
-  finance.payments
-group by
-  1
-having
-  sum(amount) > 0;
 
 create or replace view finance.financial_health_radar
 with
@@ -7278,15 +7050,7 @@ from
 where
   starts_on < date_trunc('month', current_date);
 
-revoke all on finance.revenue_vs_expense_bar,
-finance.net_result_line,
-finance.cash_flow_area,
-finance.receivables_aging_pie,
-finance.expense_by_category_pie,
-finance.top_customers_bar,
-finance.budget_vs_actual_bar,
-finance.payment_method_pie,
-finance.financial_health_radar
+revoke all on finance.revenue_vs_expense_bar, finance.net_result_line, finance.cash_flow_area, finance.financial_health_radar
 from
   public,
   anon,
@@ -7295,15 +7059,7 @@ from
 
 grant
 select
-  on finance.revenue_vs_expense_bar,
-  finance.net_result_line,
-  finance.cash_flow_area,
-  finance.receivables_aging_pie,
-  finance.expense_by_category_pie,
-  finance.top_customers_bar,
-  finance.budget_vs_actual_bar,
-  finance.payment_method_pie,
-  finance.financial_health_radar to "x-admin",
+  on finance.revenue_vs_expense_bar, finance.net_result_line, finance.cash_flow_area, finance.financial_health_radar to "x-admin",
   "accountant",
   "finance-auditor";
 
@@ -7312,16 +7068,6 @@ comment on view finance.revenue_vs_expense_bar is '{"type": "chart", "name": "Re
 comment on view finance.net_result_line is '{"type": "chart", "name": "Net Result", "description": "What is left after everything else", "chart_type": "line", "format": "currency"}';
 
 comment on view finance.cash_flow_area is '{"type": "chart", "name": "Cash Flow", "description": "Money in, money out and the net position", "chart_type": "area", "format": "currency"}';
-
-comment on view finance.receivables_aging_pie is '{"type": "chart", "name": "Receivables Aging", "description": "How the open balance is distributed by age", "chart_type": "pie", "format": "currency", "resource": "invoices"}';
-
-comment on view finance.expense_by_category_pie is '{"type": "chart", "name": "Expenses By Category", "description": "Where approved claims are going", "chart_type": "pie", "format": "currency", "resource": "expense_claims"}';
-
-comment on view finance.top_customers_bar is '{"type": "chart", "name": "Top Customers", "description": "Invoiced, collected and still outstanding", "chart_type": "bar", "format": "currency", "resource": "customers"}';
-
-comment on view finance.budget_vs_actual_bar is '{"type": "chart", "name": "Budget vs Actual", "description": "Plan against reality by cost centre", "chart_type": "bar", "format": "currency", "resource": "budgets"}';
-
-comment on view finance.payment_method_pie is '{"type": "chart", "name": "Payment Methods", "description": "How money actually moves", "chart_type": "pie", "format": "currency", "resource": "payments"}';
 
 comment on view finance.financial_health_radar is '{"type": "chart", "name": "Financial Health", "description": "Five housekeeping measures, scored out of a hundred", "chart_type": "radar"}';
 
