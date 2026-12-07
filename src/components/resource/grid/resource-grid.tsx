@@ -126,10 +126,17 @@ export function ResourceGrid({
       onRowsChange={handleRowsChange}
     >
       <DataTableAdvancedToolbar table={table}>
-        <ResourceFilterPresets table={table} filterPresets={filterPresets} />
-        <DataTableFilterMenu table={table} />
-        <DataTableSortMenu table={table} />
-        <DataTableExportButton table={table} filename={resource} />
+        <div className="flex flex-1 items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ResourceFilterPresets
+              table={table}
+              filterPresets={filterPresets}
+            />
+            <DataTableFilterMenu table={table} />
+            <DataTableSortMenu table={table} />
+          </div>
+          <DataTableExportButton table={table} filename={resource} />
+        </div>
       </DataTableAdvancedToolbar>
     </DataGrid>
   )

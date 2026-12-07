@@ -41,9 +41,13 @@ export function AuditLogTable({
       actionBar={<DataTableBulkActions table={table} filename="audit_logs" />}
     >
       <DataTableAdvancedToolbar table={table}>
-        <DataTableFilterMenu table={table} />
-        <DataTableSortMenu table={table} />
-        <DataTableExportButton table={table} filename="audit_logs" />
+        <div className="flex flex-1 items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <DataTableFilterMenu table={table} />
+            <DataTableSortMenu table={table} />
+          </div>
+          <DataTableExportButton table={table} filename="audit_logs" />
+        </div>
       </DataTableAdvancedToolbar>
     </DataTable>
   )
