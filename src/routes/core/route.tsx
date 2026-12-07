@@ -88,21 +88,23 @@ function RouteComponent() {
         <SidebarContent>
           <NavMain schema="core" items={[]} />
           <NavResources schema="core" items={resources} />
-        </SidebarContent>
-        <SidebarFooter>
-          <QuickSearch
-            schema="core"
-            items={[]}
-            resourceItems={resources.map((r) => ({
-              ...r,
-              url: `/core/${r.id}`,
-            }))}
-          />
           <NavSecondary
+            className="mt-auto"
             items={[
               { title: "Storage", url: "/storage", icon: <FolderIcon /> },
             ]}
-          />
+          >
+            <QuickSearch
+              schema="core"
+              items={[]}
+              resourceItems={resources.map((r) => ({
+                ...r,
+                url: `/core/${r.id}`,
+              }))}
+            />
+          </NavSecondary>
+        </SidebarContent>
+        <SidebarFooter>
           <NavUser />
         </SidebarFooter>
       </Sidebar>

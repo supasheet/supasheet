@@ -192,21 +192,23 @@ function RouteComponent() {
               items={resources}
               isLoading={resourcesLoading}
             />
-          </SidebarContent>
-          <SidebarFooter>
-            <QuickSearch
-              schema={params.schema}
-              items={navMain}
-              resourceItems={resources.map((r) => ({
-                ...r,
-                url: `/${params.schema}/resource/${r.id}`,
-              }))}
-            />
             <NavSecondary
+              className="mt-auto"
               items={[
                 { title: "Storage", url: "/storage", icon: <FolderIcon /> },
               ]}
-            />
+            >
+              <QuickSearch
+                schema={params.schema}
+                items={navMain}
+                resourceItems={resources.map((r) => ({
+                  ...r,
+                  url: `/${params.schema}/resource/${r.id}`,
+                }))}
+              />
+            </NavSecondary>
+          </SidebarContent>
+          <SidebarFooter>
             <NavUser />
           </SidebarFooter>
         </Sidebar>

@@ -3,6 +3,8 @@ import * as React from "react"
 import { Link } from "@tanstack/react-router"
 
 import {
+  SidebarGroup,
+  SidebarGroupContent,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -10,6 +12,7 @@ import {
 
 export function NavSecondary({
   items,
+  children,
   ...props
 }: {
   items: {
@@ -17,17 +20,22 @@ export function NavSecondary({
     url: string
     icon: React.ReactNode
   }[]
-} & React.ComponentPropsWithoutRef<typeof SidebarMenu>) {
+} & React.ComponentPropsWithoutRef<typeof SidebarGroup>) {
   return (
-    <SidebarMenu {...props}>
-      {items.map((item) => (
-        <SidebarMenuItem key={item.title}>
-          <SidebarMenuButton render={<Link to={item.url} />}>
-            {item.icon}
-            <span>{item.title}</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      ))}
-    </SidebarMenu>
+    <SidebarGroup {...props}>
+      <SidebarGroupContent>
+        <SidebarMenu className="flex flex-col gap-1">
+          {children}
+          {items.map((item) => (
+            <SidebarMenuItem key={item.title}>
+              <SidebarMenuButton render={<Link to={item.url} />}>
+                {item.icon}
+                <span>{item.title}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
   )
 }

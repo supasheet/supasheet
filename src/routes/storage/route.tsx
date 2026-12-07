@@ -80,25 +80,27 @@ function RouteComponent() {
               )}
             />
           )}
-        </SidebarContent>
-        <SidebarFooter>
-          <QuickSearch
-            schema="storage"
-            items={[]}
-            resourceItems={buckets
-              .filter(
-                (b) => b.id !== "uploads" && b.id !== "report-templates"
-              )
-              .map((b) => ({
-                ...b,
-                url: `/storage/${b.id}`,
-              }))}
-          />
           <NavSecondary
+            className="mt-auto"
             items={[
               { title: "Back to Main", url: "/", icon: <ArrowLeftIcon /> },
             ]}
-          />
+          >
+            <QuickSearch
+              schema="storage"
+              items={[]}
+              resourceItems={buckets
+                .filter(
+                  (b) => b.id !== "uploads" && b.id !== "report-templates"
+                )
+                .map((b) => ({
+                  ...b,
+                  url: `/storage/${b.id}`,
+                }))}
+            />
+          </NavSecondary>
+        </SidebarContent>
+        <SidebarFooter>
           <NavUser />
         </SidebarFooter>
       </Sidebar>

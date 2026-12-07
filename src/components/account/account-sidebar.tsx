@@ -80,9 +80,8 @@ export function AccountSidebar() {
             ))}
           </SidebarMenu>
         </SidebarGroup>
-      </SidebarContent>
-      <SidebarFooter>
         <NavSecondary
+          className="mt-auto"
           items={[
             {
               title: "Back to Main",
@@ -91,6 +90,8 @@ export function AccountSidebar() {
             },
           ]}
         />
+      </SidebarContent>
+      <SidebarFooter>
         <NavUser />
       </SidebarFooter>
     </Sidebar>

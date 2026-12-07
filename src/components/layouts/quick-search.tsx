@@ -15,11 +15,7 @@ import {
   CommandItem,
   CommandList,
 } from "#/components/ui/command"
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "#/components/ui/sidebar"
+import { SidebarMenuButton, SidebarMenuItem } from "#/components/ui/sidebar"
 import { formatTitle } from "#/lib/format"
 
 type ResourceItem = {
@@ -71,17 +67,12 @@ export function QuickSearch({
 
   return (
     <>
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            tooltip="Quick Search"
-            onClick={() => setOpen(true)}
-          >
-            <SearchIcon />
-            <span>Quick Search</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton tooltip="Quick Search" onClick={() => setOpen(true)}>
+          <SearchIcon />
+          <span>Quick Search</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
 
       <CommandDialog
         open={open}
