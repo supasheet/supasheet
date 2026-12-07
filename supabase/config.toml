@@ -170,8 +170,8 @@ refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project.
 # Supasheet default: off. Most access is granted to the `authenticated` role,
 # so with open sign-ups anyone who registers would get it. Users are created
-# or invited by an x-admin (Core → Users). Set to true (here and in
-# [auth.email]) only if you really want public registration.
+# or invited by an x-admin (Core → Users). Set to true only if you really
+# want public registration.
 enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
@@ -206,8 +206,10 @@ web3 = 30
 # secret = ""
 
 [auth.email]
-# Allow/disallow new user signups via email to your project (see [auth] above).
-enable_signup = false
+# Despite the name, this toggles the whole email provider (GOTRUE_EXTERNAL_EMAIL_ENABLED):
+# false also disables email/password SIGN-IN. Keep it true; public sign-ups are
+# blocked by [auth] enable_signup = false above.
+enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
