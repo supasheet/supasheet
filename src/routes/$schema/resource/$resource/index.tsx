@@ -16,7 +16,7 @@ import { formatTitle } from "#/lib/format"
 import { resolvePrimaryViewTarget } from "#/lib/resource-view"
 
 // The resource root has no page of its own: it sends the user to the
-// resource's primary view (singleton form, configured primary_view, or table).
+// resource's primary view (singleton form, configured primary_view, or grid).
 // Links and custom forms are listed on the schema overview instead.
 export const Route = createFileRoute("/$schema/resource/$resource/")({
   beforeLoad: ({ context, params: { schema, resource } }) => {
