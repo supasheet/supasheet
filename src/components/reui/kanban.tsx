@@ -223,7 +223,7 @@ function Kanban<T>({
 
   const columnIds = useMemo(() => {
     const keys = Object.keys(columns)
-    if (process.env.NODE_ENV !== "production") {
+    if (import.meta.env.DEV) {
       const seen = new Set<string>()
       for (const key of keys) {
         for (const item of columns[key]) {
