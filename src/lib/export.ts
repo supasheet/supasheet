@@ -28,6 +28,7 @@ function getExportData<TData extends RowData>(
     .getAllLeafColumns()
     .filter(
       (column) =>
+        typeof column.accessorFn !== "undefined" &&
         !excludeColumns.includes(
           column.id as keyof TData | "select" | "actions"
         )
@@ -84,9 +85,22 @@ export function exportTable<TData extends RowData>(
   table: DataTableInstance<TData>,
   opts: ExportTableOptions<TData> = {}
 ): void {
-  const { format = "csv", filename = "table", ...rest } = opts
+  const { format, filename = "table", ...rest } = opts
   const { headers, rows } = getExportData(table, rest)
+  exportRows({ headers, rows, format, filename })
+}
 
+export function exportRows({
+  headers,
+  rows,
+  format = "csv",
+  filename = "table",
+}: {
+  headers: string[]
+  rows: unknown[][]
+  format?: ExportFormat
+  filename?: string
+}): void {
   if (format === "json") {
     const records = rows.map((row) =>
       Object.fromEntries(headers.map((header, i) => [header, row[i] ?? null]))
@@ -100,7 +114,7 @@ export function exportTable<TData extends RowData>(
     return
   }
 
-  const delimiter = format === "tsv" ? "\t" : ","
+  const delimiter = format === "tsv" ? "	" : ","
   const mimeType =
     format === "tsv"
       ? "text/tab-separated-values;charset=utf-8;"

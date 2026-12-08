@@ -40,7 +40,7 @@ export function getAuditLogsTableColumns({
     {
       accessorKey: "id",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="ID" />
+        <DataTableColumnHeader column={column} title="ID" />
       ),
       cell: ({ row }) => (
         <span className="font-mono text-xs text-muted-foreground">
@@ -56,7 +56,7 @@ export function getAuditLogsTableColumns({
     {
       accessorKey: "created_at",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Created At" />
+        <DataTableColumnHeader column={column} title="Created At" />
       ),
       cell: ({ row }) => {
         const value = row.getValue<string>("created_at")
@@ -75,7 +75,7 @@ export function getAuditLogsTableColumns({
     {
       accessorKey: "operation",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Operation" />
+        <DataTableColumnHeader column={column} title="Operation" />
       ),
       cell: ({ row }) => {
         const op = row.getValue<string>("operation")
@@ -98,7 +98,7 @@ export function getAuditLogsTableColumns({
     {
       accessorKey: "schema_name",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Schema" />
+        <DataTableColumnHeader column={column} title="Schema" />
       ),
       cell: ({ row }) => (
         <span className="font-mono text-sm text-muted-foreground">
@@ -114,7 +114,7 @@ export function getAuditLogsTableColumns({
     {
       accessorKey: "table_name",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Table" />
+        <DataTableColumnHeader column={column} title="Table" />
       ),
       cell: ({ row }) => (
         <span className="font-mono text-sm">{row.getValue("table_name")}</span>
@@ -128,7 +128,7 @@ export function getAuditLogsTableColumns({
     {
       accessorKey: "record_id",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Record ID" />
+        <DataTableColumnHeader column={column} title="Record ID" />
       ),
       cell: ({ row }) => {
         const value = row.getValue<string | null>("record_id")
@@ -147,7 +147,7 @@ export function getAuditLogsTableColumns({
     {
       accessorKey: "role",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Role" />
+        <DataTableColumnHeader column={column} title="Role" />
       ),
       cell: ({ row }) => {
         const value = row.getValue<string | null>("role")
@@ -164,7 +164,7 @@ export function getAuditLogsTableColumns({
     {
       accessorKey: "user_type",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="User Type" />
+        <DataTableColumnHeader column={column} title="User Type" />
       ),
       cell: ({ row }) => {
         const value = row.getValue<string>("user_type")
@@ -183,7 +183,7 @@ export function getAuditLogsTableColumns({
     {
       accessorKey: "is_error",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Error" />
+        <DataTableColumnHeader column={column} title="Error" />
       ),
       cell: ({ row }) => {
         const isError = row.getValue("is_error")

@@ -1,3 +1,5 @@
+import { useDeferredValue, useMemo } from "react"
+
 import { useSuspenseQuery } from "@tanstack/react-query"
 import {
   Link,
@@ -17,6 +19,8 @@ import {
   colorFromString,
 } from "#/components/resource/resource-calendar"
 import { ResourceViewSwitcher } from "#/components/resource/resource-view-switcher"
+import { ResourceViewToolbar } from "#/components/resource/resource-view-toolbar"
+import { getFilterOnlyQuery } from "#/components/resource/use-resource-table-state"
 import type {
   CalendarEvent,
   CalendarView,
@@ -34,6 +38,8 @@ import {
   hasResourcePermission,
   useHasPermission,
 } from "#/hooks/use-permissions"
+import { getFilterVariants } from "#/lib/columns"
+import { getTableQuery, validateTableSearch } from "#/lib/data-table-search"
 import type { CalendarLayout, TableMetadata } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
 import { formatTitle } from "#/lib/format"
@@ -55,13 +61,14 @@ export const Route = createFileRoute(
       : hasPrivilege
     if (!canSelect) throw notFound()
   },
-  validateSearch: (search: { view?: string }) => ({
+  validateSearch: (search: Record<string, unknown>) => ({
+    ...validateTableSearch(search),
     view: (["month", "week", "day", "agenda"].includes(search.view as string)
       ? search.view
       : "month") as CalendarView,
   }),
-  loaderDeps: ({ search: { view } }) => ({ view }),
-  loader: async ({ context, params }) => {
+  loaderDeps: ({ search }) => ({ search }),
+  loader: async ({ context, params, deps: { search } }) => {
     const { schema, resource, calendarId } = params
 
     const meta = JSON.parse(
@@ -74,7 +81,22 @@ export const Route = createFileRoute(
     if (!calendarView) throw notFound()
 
     context.queryClient.query({
-      ...resourceDataQueryOptions(schema, resource, meta.query),
+      ...resourceDataQueryOptions(
+        schema,
+        resource,
+        meta.query,
+        getFilterOnlyQuery(
+          getTableQuery(
+            search,
+            getFilterVariants(
+              isTableSchema(context.resourceSchema)
+                ? context.resourceSchema
+                : null,
+              context.columnsSchema
+            )
+          )
+        )
+      ),
       staleTime: "static",
     })
 
@@ -211,8 +233,23 @@ function RouteComponent() {
   const { resourceSchema, columnsSchema } = Route.useRouteContext()
 
   const meta = JSON.parse(resourceSchema.comment ?? "{}") as TableMetadata
+  const search = Route.useSearch()
+  const liveQuery = useMemo(
+    () =>
+      getFilterOnlyQuery(
+        getTableQuery(
+          search,
+          getFilterVariants(
+            isTableSchema(resourceSchema) ? resourceSchema : null,
+            columnsSchema
+          )
+        )
+      ),
+    [search, resourceSchema, columnsSchema]
+  )
+  const tableQuery = useDeferredValue(liveQuery)
   const { data: resourceData } = useSuspenseQuery(
-    resourceDataQueryOptions(schema, resource, meta.query)
+    resourceDataQueryOptions(schema, resource, meta.query, tableQuery)
   )
 
   const titleField = calendarView.title
@@ -271,7 +308,13 @@ function RouteComponent() {
           />
         )}
       </DefaultHeader>
-      <div className="flex min-h-0 flex-1 flex-col p-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 p-2">
+        <ResourceViewToolbar
+          resourceSchema={resourceSchema}
+          columnsSchema={columnsSchema ?? []}
+          filterPresets={meta.filter_presets ?? []}
+          rows={resourceData?.result ?? []}
+        />
         <ResourceCalendar
           view={view}
           data={data}

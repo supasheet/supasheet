@@ -1,62 +1,49 @@
+import { DataTableColumnHeader } from "#/components/data-table/data-table-column-header"
 import { getColumnCell, getColumnDefMeta } from "#/lib/columns"
 import type { DataTableColumnDef } from "#/lib/data-table-types"
 import type {
   ColumnSchema,
   ResourceDataSchema,
 } from "#/lib/database-meta.types"
+import { formatTitle } from "#/lib/format"
 
-export function foreignTableColumns({
-  columnsSchema,
-  setRecord,
-}: {
+export function getForeignTableColumns(
   columnsSchema: ColumnSchema[]
-  setRecord: (record: ResourceDataSchema) => void
-}) {
-  const cols: DataTableColumnDef<ResourceDataSchema>[] = []
+): DataTableColumnDef<ResourceDataSchema>[] {
+  return columnsSchema.map((columnSchema) => {
+    const id = columnSchema.name ?? columnSchema.id
+    const meta = getColumnDefMeta(null, columnSchema)
+    const title = formatTitle(meta.label ?? id)
+    const isStructured = ["json", "array"].includes(getColumnCell(columnSchema))
 
-  cols.push(
-    ...((columnsSchema ?? []).map((c) => {
-      const meta = getColumnDefMeta(null, c)
+    return {
+      id,
+      accessorKey: id,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title={title} />
+      ),
+      cell: ({ row }) => {
+        const value = row.original[id]
+        return (
+          <div
+            className={
+              isStructured
+                ? "max-w-60 truncate font-mono text-xs"
+                : "max-w-60 truncate"
+            }
+          >
+            {formatValue(value)}
+          </div>
+        )
+      },
+      enableColumnFilter: true,
+      meta: { ...meta, label: title },
+    }
+  })
+}
 
-      return {
-        id: c.name,
-        accessorKey: c.name,
-        header: () => <div className="truncate select-none">{meta.label}</div>,
-        cell: ({ row }) => {
-          const cell = getColumnCell(c)
-
-          if (cell === "json" || cell === "array") {
-            return (
-              <pre
-                className="truncate select-none"
-                onClick={() => {
-                  setRecord(row.original)
-                }}
-              >
-                {JSON.stringify(row.original?.[c.name], null, 2)}
-              </pre>
-            )
-          }
-
-          return (
-            <div
-              className="truncate select-none"
-              onClick={() => {
-                setRecord(row.original)
-              }}
-            >
-              {row.original[c.name] as string}
-            </div>
-          )
-        },
-        size: 150,
-        enableColumnFilter: true,
-        meta,
-        enableSorting: true,
-        enableHiding: true,
-      }
-    }) as DataTableColumnDef<ResourceDataSchema>[])
-  )
-
-  return cols
+function formatValue(value: unknown) {
+  if (value === null || value === undefined) return ""
+  if (typeof value === "object") return JSON.stringify(value)
+  return String(value as string | number | boolean)
 }

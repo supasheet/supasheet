@@ -1,9 +1,6 @@
-import type { Column as TableColumn } from "@tanstack/react-table"
-
 import type { Column } from "react-data-grid"
 
 import { getColumnMetadata } from "#/lib/columns"
-import type { DataTableFeatures } from "#/lib/data-table-features"
 import type {
   ColumnSchema,
   Relationship,
@@ -12,8 +9,15 @@ import type {
 } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
 
-import { ResourceColumnHeader } from "../resource-column-header"
-import { getVisibleColumnsSchema } from "../resource-data-columns"
+import {
+  ResourceColumnHeader,
+  type SortDirection,
+} from "../resource-column-header"
+import {
+  getVisibleColumnsSchema,
+  RESOURCE_COLUMN_MIN_WIDTH,
+  RESOURCE_COLUMN_WIDTH,
+} from "../resource-data-columns"
 import { ResourceRowCell } from "../resource-row-cell"
 import {
   type GridField,
@@ -51,32 +55,36 @@ export function getResourceGridFields(
 }
 
 export function getResourceGridColumn({
-  column,
   gridField,
   resourceSchema,
   canEdit,
+  sort,
+  onSortChange,
   onCellChange,
 }: {
-  column: TableColumn<DataTableFeatures, ResourceRow>
   gridField: GridField
   resourceSchema: ResourceSchema
   canEdit: boolean
+  sort: SortDirection | false
+  onSortChange: (direction: SortDirection | null) => void
   onCellChange: (original: ResourceRow, next: ResourceRow) => void
 }): Column<ResourceRow> {
   const mode = cellMode(gridField, canEdit)
   const inline = mode === "input" || mode === "popup"
 
   return {
-    key: column.id,
+    key: gridField.name,
     name: gridField.field.name,
-    width: column.getSize(),
-    minWidth: column.columnDef.minSize,
+    width: RESOURCE_COLUMN_WIDTH,
+    minWidth: RESOURCE_COLUMN_MIN_WIDTH,
     resizable: true,
     renderHeaderCell: () => (
       <ResourceColumnHeader
-        column={column}
         title={gridField.field.name}
-        isSorted={column.getIsSorted()}
+        icon={gridField.field.icon}
+        isRelationship={gridField.field.isRelationship}
+        sort={sort}
+        onSortChange={onSortChange}
       />
     ),
     editable: inline,

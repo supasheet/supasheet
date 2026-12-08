@@ -5,12 +5,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { DataTable } from "#/components/data-table/data-table"
-import { DataTableAdvancedToolbar } from "#/components/data-table/data-table-advanced-toolbar"
 import { DataTableExportButton } from "#/components/data-table/data-table-export-button"
-import { DataTableFilterMenu } from "#/components/data-table/data-table-filter-menu"
-import { DataTableSelectionBar } from "#/components/data-table/data-table-selection-bar"
-import { DataTableSortMenu } from "#/components/data-table/data-table-sort-menu"
+import { DataTableFilter } from "#/components/data-table/data-table-filter"
+import { DataTablePagination } from "#/components/data-table/data-table-pagination"
+import { DataTableViewOptions } from "#/components/data-table/data-table-view-options"
+import { ClearSelectionButton } from "#/components/shared/clear-selection-button"
+import { DeleteSelectedRowsButton } from "#/components/shared/delete-selected-rows-button"
 import { useDataTable } from "#/hooks/use-data-table"
+import { useDataTableSelection } from "#/hooks/use-data-table-selection"
 import { useHasRole } from "#/hooks/use-permissions"
 import { DEFAULT_PAGINATION } from "#/lib/data-table-search"
 import type { ColumnSchema } from "#/lib/database-meta.types"
@@ -44,6 +46,7 @@ export function UsersTable({
     initialState: { pagination: DEFAULT_PAGINATION },
     getRowId: (row) => row.id,
   })
+  const selection = useDataTableSelection(table)
 
   const { mutateAsync: deleteUser } = useMutation(
     adminDeleteUserMutationOptions
@@ -63,25 +66,35 @@ export function UsersTable({
   }
 
   return (
-    <DataTable table={table}>
-      <DataTableAdvancedToolbar
-        table={table}
-        selectionBar={
-          <DataTableSelectionBar
-            table={table}
-            filename="users"
-            onDelete={canDelete ? handleDelete : undefined}
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        {selection.count > 0 ? (
+          <ClearSelectionButton
+            count={selection.count}
+            onClear={selection.clear}
           />
-        }
-      >
-        <div className="flex flex-1 items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <DataTableFilterMenu table={table} />
-            <DataTableSortMenu table={table} />
-          </div>
+        ) : (
+          <DataTableFilter table={table} />
+        )}
+        <div className="flex items-center gap-2">
+          {selection.count > 0 ? (
+            canDelete && (
+              <DeleteSelectedRowsButton
+                count={selection.count}
+                onDelete={async () => {
+                  await handleDelete(selection.rows)
+                  selection.clear()
+                }}
+              />
+            )
+          ) : (
+            <DataTableViewOptions table={table} />
+          )}
           <DataTableExportButton table={table} filename="users" />
         </div>
-      </DataTableAdvancedToolbar>
-    </DataTable>
+      </div>
+      <DataTable table={table} className="min-h-0 flex-1" />
+      <DataTablePagination table={table} />
+    </div>
   )
 }

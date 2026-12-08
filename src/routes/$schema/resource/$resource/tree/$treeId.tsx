@@ -1,3 +1,5 @@
+import { useDeferredValue, useMemo } from "react"
+
 import { useSuspenseQuery } from "@tanstack/react-query"
 import {
   Link,
@@ -15,6 +17,8 @@ import { DefaultHeader } from "#/components/layouts/default-header"
 import { ResourceActions } from "#/components/resource/resource-actions"
 import { ResourceTree } from "#/components/resource/resource-tree"
 import { ResourceViewSwitcher } from "#/components/resource/resource-view-switcher"
+import { ResourceViewToolbar } from "#/components/resource/resource-view-toolbar"
+import { getFilterOnlyQuery } from "#/components/resource/use-resource-table-state"
 import { Button } from "#/components/ui/button"
 import {
   Empty,
@@ -29,6 +33,8 @@ import {
   useHasPermission,
 } from "#/hooks/use-permissions"
 import { useSheetHref } from "#/hooks/use-sheet-href"
+import { getFilterVariants } from "#/lib/columns"
+import { getTableQuery, validateTableSearch } from "#/lib/data-table-search"
 import type { TableMetadata, TreeLayout } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
 import { formatTitle } from "#/lib/format"
@@ -50,7 +56,9 @@ export const Route = createFileRoute(
       : hasPrivilege
     if (!canSelect) throw notFound()
   },
-  loader: async ({ context, params }) => {
+  validateSearch: validateTableSearch,
+  loaderDeps: ({ search }) => ({ search }),
+  loader: async ({ context, params, deps: { search } }) => {
     const { schema, resource, treeId } = params
 
     const meta = JSON.parse(
@@ -62,7 +70,22 @@ export const Route = createFileRoute(
     if (!treeView) throw notFound()
 
     context.queryClient.query({
-      ...resourceDataQueryOptions(schema, resource, meta.query),
+      ...resourceDataQueryOptions(
+        schema,
+        resource,
+        meta.query,
+        getFilterOnlyQuery(
+          getTableQuery(
+            search,
+            getFilterVariants(
+              isTableSchema(context.resourceSchema)
+                ? context.resourceSchema
+                : null,
+              context.columnsSchema
+            )
+          )
+        )
+      ),
       staleTime: "static",
     })
 
@@ -180,6 +203,21 @@ function RouteComponent() {
   const { resourceSchema, columnsSchema } = Route.useRouteContext()
 
   const meta = JSON.parse(resourceSchema.comment ?? "{}") as TableMetadata
+  const search = Route.useSearch()
+  const liveQuery = useMemo(
+    () =>
+      getFilterOnlyQuery(
+        getTableQuery(
+          search,
+          getFilterVariants(
+            isTableSchema(resourceSchema) ? resourceSchema : null,
+            columnsSchema
+          )
+        )
+      ),
+    [search, resourceSchema, columnsSchema]
+  )
+  const tableQuery = useDeferredValue(liveQuery)
   const isTable = isTableSchema(resourceSchema)
   const canInsert = useHasPermission({ schema, resource, action: "insert" })
 
@@ -188,7 +226,7 @@ function RouteComponent() {
     : []
 
   const { data: resourceData } = useSuspenseQuery(
-    resourceDataQueryOptions(schema, resource, meta.query)
+    resourceDataQueryOptions(schema, resource, meta.query, tableQuery)
   )
 
   const navigate = useNavigate()
@@ -230,7 +268,13 @@ function RouteComponent() {
           />
         )}
       </DefaultHeader>
-      <div className="flex min-h-0 flex-1 flex-col p-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 p-2">
+        <ResourceViewToolbar
+          resourceSchema={resourceSchema}
+          columnsSchema={columnsSchema ?? []}
+          filterPresets={meta.filter_presets ?? []}
+          rows={resourceData?.result ?? []}
+        />
         <ResourceTree
           rows={resourceData?.result ?? []}
           resourceSchema={resourceSchema}

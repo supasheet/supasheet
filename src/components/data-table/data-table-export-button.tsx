@@ -1,4 +1,4 @@
-import type { RowData } from "@tanstack/react-table"
+import type { ReactTable, RowData } from "@tanstack/react-table"
 
 import { DownloadIcon } from "lucide-react"
 
@@ -9,12 +9,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu"
-import type { DataTableInstance } from "#/lib/data-table-types"
+import type { DataTableFeatures } from "#/lib/data-table-features"
 import { getVisibleSelectedRows } from "#/lib/data-table-utils"
 import { EXPORT_FORMATS, exportTable } from "#/lib/export"
 
 interface DataTableExportButtonProps<TData extends RowData> {
-  table: DataTableInstance<TData>
+  table: ReactTable<DataTableFeatures, TData, unknown>
   filename?: string
 }
 
@@ -25,13 +25,11 @@ export function DataTableExportButton<TData extends RowData>({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={
-          <Button variant="outline" aria-label="Export">
-            <DownloadIcon className="size-4" />
-            <span className="hidden sm:inline">Export</span>
-          </Button>
-        }
-      />
+        render={<Button variant="outline" aria-label="Export" />}
+      >
+        <DownloadIcon />
+        <span className="hidden sm:inline">Export</span>
+      </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {EXPORT_FORMATS.map(({ format, label }) => (
           <DropdownMenuItem

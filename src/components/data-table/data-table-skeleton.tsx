@@ -15,83 +15,60 @@ import {
 interface DataTableSkeletonProps extends React.ComponentProps<"div"> {
   columnCount: number
   rowCount?: number
-  filterCount?: number
-  cellWidths?: string[]
-  withViewOptions?: boolean
+  withToolbar?: boolean
   withPagination?: boolean
-  shrinkZero?: boolean
 }
 
 export function DataTableSkeleton({
   columnCount,
   rowCount = 10,
-  filterCount = 0,
-  cellWidths = ["auto"],
-  withViewOptions = true,
+  withToolbar = true,
   withPagination = true,
-  shrinkZero = false,
   className,
   ...props
 }: DataTableSkeletonProps) {
-  const cozyCellWidths = Array.from(
-    { length: columnCount },
-    (_, index) => cellWidths[index % cellWidths.length] ?? "auto"
-  )
+  const columns = Array.from({ length: columnCount }, (_, i) => i)
+  const rows = Array.from({ length: rowCount }, (_, i) => i)
 
   return (
     <div
       data-slot="data-table-skeleton"
       role="status"
-      className={cn("flex w-full flex-col gap-2.5 overflow-auto", className)}
+      className={cn("flex flex-col gap-2", className)}
       {...props}
     >
       <span className="sr-only">Loading table…</span>
-      <div
-        aria-hidden="true"
-        className="flex w-full items-center justify-between gap-2 overflow-auto p-1"
-      >
-        <div className="flex flex-1 items-center gap-2">
-          {filterCount > 0
-            ? Array.from({ length: filterCount }).map((_, i) => (
-                <Skeleton key={i} className="h-8 w-18 rounded-lg" />
-              ))
-            : null}
+
+      {withToolbar && (
+        <div
+          aria-hidden="true"
+          className="flex items-center justify-between gap-2"
+        >
+          <Skeleton className="h-8 w-20" />
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-8 w-8 sm:w-18" />
+            <Skeleton className="h-8 w-8 sm:w-20" />
+          </div>
         </div>
-        {withViewOptions ? (
-          <Skeleton className="ms-auto hidden h-8 w-18 rounded-lg lg:flex" />
-        ) : null}
-      </div>
-      <div aria-hidden="true" className="rounded-md border">
+      )}
+
+      <div aria-hidden="true" className="overflow-hidden rounded-md border">
         <Table>
           <TableHeader>
-            {Array.from({ length: 1 }).map((_, i) => (
-              <TableRow key={i} className="hover:bg-transparent">
-                {Array.from({ length: columnCount }).map((_, j) => (
-                  <TableHead
-                    key={j}
-                    style={{
-                      width: cozyCellWidths[j],
-                      minWidth: shrinkZero ? cozyCellWidths[j] : "auto",
-                    }}
-                  >
-                    <Skeleton className="h-6 w-full" />
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
+            <TableRow className="hover:bg-transparent">
+              {columns.map((col) => (
+                <TableHead key={col}>
+                  <Skeleton className="h-4 w-20" />
+                </TableHead>
+              ))}
+            </TableRow>
           </TableHeader>
           <TableBody>
-            {Array.from({ length: rowCount }).map((_, i) => (
-              <TableRow key={i} className="hover:bg-transparent">
-                {Array.from({ length: columnCount }).map((_, j) => (
-                  <TableCell
-                    key={j}
-                    style={{
-                      width: cozyCellWidths[j],
-                      minWidth: shrinkZero ? cozyCellWidths[j] : "auto",
-                    }}
-                  >
-                    <Skeleton className="h-6 w-full" />
+            {rows.map((row) => (
+              <TableRow key={row} className="hover:bg-transparent">
+                {columns.map((col) => (
+                  <TableCell key={col}>
+                    <Skeleton className="h-5 w-full" />
                   </TableCell>
                 ))}
               </TableRow>
@@ -99,29 +76,28 @@ export function DataTableSkeleton({
           </TableBody>
         </Table>
       </div>
-      {withPagination ? (
+
+      {withPagination && (
         <div
           aria-hidden="true"
-          className="flex w-full items-center justify-between gap-4 overflow-auto p-1 sm:gap-8"
+          className="flex items-center justify-between gap-4 px-2"
         >
-          <Skeleton className="h-8 w-40 shrink-0 rounded-lg" />
-          <div className="flex items-center gap-4 sm:gap-6 lg:gap-8">
+          <Skeleton className="hidden h-5 w-40 sm:block" />
+          <div className="flex flex-1 items-center justify-between gap-4 sm:flex-none sm:justify-end lg:gap-8">
             <div className="flex items-center gap-2">
-              <Skeleton className="h-8 w-24 rounded-lg" />
-              <Skeleton className="h-8 w-18 rounded-lg" />
+              <Skeleton className="hidden h-5 w-24 sm:block" />
+              <Skeleton className="h-8 w-[70px]" />
             </div>
-            <div className="flex items-center justify-center text-sm font-medium">
-              <Skeleton className="h-8 w-20 rounded-lg" />
-            </div>
+            <Skeleton className="h-5 w-20" />
             <div className="flex items-center gap-2">
-              <Skeleton className="hidden size-8 rounded-lg lg:block" />
-              <Skeleton className="size-8 rounded-lg" />
-              <Skeleton className="size-8 rounded-lg" />
-              <Skeleton className="hidden size-8 rounded-lg lg:block" />
+              <Skeleton className="hidden size-8 lg:block" />
+              <Skeleton className="size-8" />
+              <Skeleton className="size-8" />
+              <Skeleton className="hidden size-8 lg:block" />
             </div>
           </div>
         </div>
-      ) : null}
+      )}
     </div>
   )
 }

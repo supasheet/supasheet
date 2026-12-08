@@ -5,6 +5,7 @@ import { useTable } from "@tanstack/react-table"
 import { DataTable } from "#/components/data-table/data-table"
 import { DataTableColumnHeader } from "#/components/data-table/data-table-column-header"
 import { DataTableExportButton } from "#/components/data-table/data-table-export-button"
+import { DataTablePagination } from "#/components/data-table/data-table-pagination"
 import { DataTableViewOptions } from "#/components/data-table/data-table-view-options"
 import { dataTableFeatures } from "#/lib/data-table-features"
 import { DEFAULT_PAGINATION } from "#/lib/data-table-search"
@@ -29,7 +30,7 @@ export function ResultDataTable({ rows }: { rows: ResultRow[] }) {
       id: key,
       accessorKey: key,
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label={key} />
+        <DataTableColumnHeader column={column} title={key} />
       ),
       cell: ({ row }) => (
         <span className="font-mono text-xs">
@@ -53,10 +54,11 @@ export function ResultDataTable({ rows }: { rows: ResultRow[] }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <DataTableViewOptions table={table} />
         <DataTableExportButton table={table} filename="ai-result" />
-        <DataTableViewOptions table={table} align="end" />
       </div>
       <DataTable table={table} />
+      <DataTablePagination table={table} />
     </div>
   )
 }

@@ -11,11 +11,15 @@ import { PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { DataTable } from "#/components/data-table/data-table"
-import { DataTableAdvancedToolbar } from "#/components/data-table/data-table-advanced-toolbar"
-import { DataTableFilterMenu } from "#/components/data-table/data-table-filter-menu"
-import { DataTableSelectionBar } from "#/components/data-table/data-table-selection-bar"
-import { DataTableSortMenu } from "#/components/data-table/data-table-sort-menu"
+import { DataTableExportButton } from "#/components/data-table/data-table-export-button"
+import { DataTableFilter } from "#/components/data-table/data-table-filter"
+import { DataTablePagination } from "#/components/data-table/data-table-pagination"
+import { DataTableViewOptions } from "#/components/data-table/data-table-view-options"
 import { NewRecordTrigger } from "#/components/resource/sheet/new-record-trigger"
+import { getRecordId } from "#/components/resource/use-resource-table-state"
+import { ClearSelectionButton } from "#/components/shared/clear-selection-button"
+import { DeleteSelectedRowsButton } from "#/components/shared/delete-selected-rows-button"
+import { useDataTableSelection } from "#/hooks/use-data-table-selection"
 import {
   useLocalDataTable,
   useLocalTableState,
@@ -58,21 +62,13 @@ export function ResourceForeignTable({
     : []
 
   const schema = resourceSchema.schema
-  const table = resourceSchema.name
+  const resource = resourceSchema.name
 
-  const canDelete = useHasPermission({
-    schema,
-    resource: table,
-    action: "delete",
-  })
-  const canInsert = useHasPermission({
-    schema,
-    resource: table,
-    action: "insert",
-  })
+  const canDelete = useHasPermission({ schema, resource, action: "delete" })
+  const canInsert = useHasPermission({ schema, resource, action: "insert" })
 
   const { data: actions = [] } = useQuery(
-    resourceActionsQueryOptions(schema as never, table)
+    resourceActionsQueryOptions(schema as never, resource)
   )
 
   const hasParentValue =
@@ -102,7 +98,7 @@ export function ResourceForeignTable({
   const { data: queryResult } = useSuspenseQuery(
     foreignTableDataQueryOptions(
       schema,
-      table,
+      resource,
       parentResource as never,
       parentColumn,
       hasParentValue ? parentValue : "__noop__",
@@ -114,11 +110,22 @@ export function ResourceForeignTable({
 
   const data = hasParentValue ? (queryResult?.result ?? []) : []
   const totalCount = hasParentValue ? (queryResult?.count ?? 0) : 0
-  const pageCount = Math.max(1, Math.ceil(totalCount / query.perPage))
+
+  const { table } = useLocalDataTable({
+    data,
+    columns,
+    tableState: state,
+    pageCount: Math.max(1, Math.ceil(totalCount / query.perPage)),
+    getRowId: primaryKeys.length
+      ? (row) => getRecordId(row, primaryKeys)
+      : undefined,
+  })
+  const selection = useDataTableSelection(table)
 
   const { mutateAsync: deleteRows } = useMutation(
-    deleteBulkResourceMutationOptions(schema, table)
+    deleteBulkResourceMutationOptions(schema, resource)
   )
+
   const handleDelete = async (rows: Record<string, unknown>[]) => {
     try {
       await deleteRows(
@@ -128,8 +135,9 @@ export function ResourceForeignTable({
           )
         )
       )
-      queryClient.invalidateQueries({
-        queryKey: ["supasheet", "resource-data", schema, table],
+      table.resetRowSelection()
+      void queryClient.invalidateQueries({
+        queryKey: ["supasheet", "resource-data", schema, resource],
       })
       toast.success(
         rows.length === 1 ? "Record deleted" : `${rows.length} records deleted`
@@ -141,16 +149,6 @@ export function ResourceForeignTable({
     }
   }
 
-  const { table: tableInstance } = useLocalDataTable({
-    data,
-    columns,
-    tableState: state,
-    pageCount,
-    getRowId: primaryKeys.length
-      ? (row) => primaryKeys.map((key) => row[key.name]).join("/")
-      : undefined,
-  })
-
   const defaults = hasParentValue
     ? { [parentColumn]: String(parentValue) }
     : undefined
@@ -159,38 +157,50 @@ export function ResourceForeignTable({
     const params = new URLSearchParams()
     if (defaults) params.set("defaults", JSON.stringify(defaults))
     const qs = params.toString()
-    return `/${schema}/resource/${table}/new${qs ? `?${qs}` : ""}`
+    return `/${schema}/resource/${resource}/new${qs ? `?${qs}` : ""}`
   })()
 
   return (
-    <DataTable table={tableInstance}>
-      <DataTableAdvancedToolbar
-        table={tableInstance}
-        selectionBar={
-          <DataTableSelectionBar
-            table={tableInstance}
-            filename={table}
-            onDelete={
-              canDelete && primaryKeys.length ? handleDelete : undefined
-            }
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        {selection.count > 0 ? (
+          <ClearSelectionButton
+            count={selection.count}
+            onClear={selection.clear}
           />
-        }
-      >
-        <DataTableFilterMenu table={tableInstance} />
-        <DataTableSortMenu table={tableInstance} />
-        {canInsert && (
-          <NewRecordTrigger
-            schema={schema}
-            resource={table}
-            defaults={defaults}
-            url={newRecordUrl}
-            size="sm"
-          >
-            <PlusIcon className="size-4" />
-            New record
-          </NewRecordTrigger>
+        ) : (
+          <div className="flex items-center gap-2">
+            <DataTableFilter table={table} />
+            {canInsert && (
+              <NewRecordTrigger
+                schema={schema}
+                resource={resource}
+                defaults={defaults}
+                url={newRecordUrl}
+              >
+                <PlusIcon />
+                New record
+              </NewRecordTrigger>
+            )}
+          </div>
         )}
-      </DataTableAdvancedToolbar>
-    </DataTable>
+        <div className="flex items-center gap-2">
+          {selection.count > 0 ? (
+            canDelete &&
+            primaryKeys.length > 0 && (
+              <DeleteSelectedRowsButton
+                count={selection.count}
+                onDelete={() => handleDelete(selection.rows)}
+              />
+            )
+          ) : (
+            <DataTableViewOptions table={table} />
+          )}
+          <DataTableExportButton table={table} filename={resource} />
+        </div>
+      </div>
+      <DataTable table={table} />
+      <DataTablePagination table={table} />
+    </div>
   )
 }

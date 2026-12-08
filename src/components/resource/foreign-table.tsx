@@ -3,9 +3,8 @@ import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import { DataTable } from "#/components/data-table/data-table"
-import { DataTableAdvancedToolbar } from "#/components/data-table/data-table-advanced-toolbar"
-import { DataTableFilterMenu } from "#/components/data-table/data-table-filter-menu"
-import { DataTableSortMenu } from "#/components/data-table/data-table-sort-menu"
+import { DataTableFilter } from "#/components/data-table/data-table-filter"
+import { DataTablePagination } from "#/components/data-table/data-table-pagination"
 import {
   Empty,
   EmptyContent,
@@ -34,7 +33,7 @@ import { columnsSchemaQueryOptions } from "#/lib/supabase/data/meta"
 import { resourceDataQueryOptions } from "#/lib/supabase/data/resource"
 import { cn } from "#/lib/utils"
 
-import { foreignTableColumns } from "./foreign-table-columns"
+import { getForeignTableColumns } from "./foreign-table-columns"
 
 type ForeignTableSheetProps = {
   open: boolean
@@ -60,12 +59,8 @@ export function ForeignTableSheet({
   )
 
   const columns = useMemo(
-    () =>
-      foreignTableColumns({
-        columnsSchema: columnsSchema ?? [],
-        setRecord,
-      }),
-    [columnsSchema, setRecord]
+    () => getForeignTableColumns(columnsSchema ?? []),
+    [columnsSchema]
   )
 
   const { query, state } = useLocalTableState(columns)
@@ -83,7 +78,7 @@ export function ForeignTableSheet({
     data: data?.result ?? [],
     columns,
     tableState: state,
-    pageCount: Math.ceil((data?.count ?? 0) / query.perPage),
+    pageCount: Math.max(1, Math.ceil((data?.count ?? 0) / query.perPage)),
     enableRowSelection: false,
   })
 
@@ -135,15 +130,15 @@ export function ForeignTableSheet({
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col gap-2 p-4">
+            <div className="flex items-center gap-2">
+              <DataTableFilter table={table} />
+            </div>
             <DataTable
               table={table}
-              className="min-h-0 flex-1 [--background:var(--popover)] [&>div:nth-child(2)]:min-h-0 [&>div:nth-child(2)]:flex-1 [&>div:nth-child(2)]:overflow-auto"
-            >
-              <DataTableAdvancedToolbar table={table}>
-                <DataTableFilterMenu table={table} />
-                <DataTableSortMenu table={table} />
-              </DataTableAdvancedToolbar>
-            </DataTable>
+              onRowClick={setRecord}
+              className="min-h-0 flex-1 [--background:var(--popover)]"
+            />
+            <DataTablePagination table={table} />
           </div>
         )}
       </SheetContent>

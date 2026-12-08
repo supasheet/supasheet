@@ -1,19 +1,23 @@
 import { useMemo } from "react"
 
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Subscribe } from "@tanstack/react-table"
 
 import { toast } from "sonner"
 
-import { DataTableAdvancedToolbar } from "#/components/data-table/data-table-advanced-toolbar"
-import { DataTableExportButton } from "#/components/data-table/data-table-export-button"
-import { DataTableFilterMenu } from "#/components/data-table/data-table-filter-menu"
-import { DataTablePagination } from "#/components/data-table/data-table-pagination"
-import { DataTableSelectionBar } from "#/components/data-table/data-table-selection-bar"
-import { DataTableSortMenu } from "#/components/data-table/data-table-sort-menu"
-import { useDataTable } from "#/hooks/use-data-table"
+import { ResourceExport } from "#/components/resource/resource-export"
+import {
+  getResourceFilterFields,
+  ResourceFilter,
+} from "#/components/resource/resource-filter"
+import { ResourcePagination } from "#/components/resource/resource-pagination"
+import {
+  getRecordId,
+  useResourceUrlState,
+  useRowSelection,
+} from "#/components/resource/use-resource-table-state"
+import { ClearSelectionButton } from "#/components/shared/clear-selection-button"
+import { DeleteSelectedRowsButton } from "#/components/shared/delete-selected-rows-button"
 import { useHasPermission } from "#/hooks/use-permissions"
-import { DEFAULT_PAGINATION } from "#/lib/data-table-search"
 import type {
   ColumnSchema,
   FilterPreset,
@@ -23,7 +27,6 @@ import type {
 import { isTableSchema } from "#/lib/database-meta.types"
 import { deleteBulkResourceMutationOptions } from "#/lib/supabase/data/resource"
 
-import { getResourceDataColumns } from "../resource-data-columns"
 import { ResourceFilterPresets } from "../resource-filter-presets"
 import { ResourceListEmpty } from "./resource-list-empty"
 import { ResourceListRow } from "./resource-list-row"
@@ -58,7 +61,17 @@ export function ResourceList({
     deleteBulkResourceMutationOptions(schema, resource)
   )
 
-  const handleDelete = async (rows: Record<string, unknown>[]) => {
+  const fields = useMemo(
+    () => getResourceFilterFields({ columnsSchema, resourceSchema }),
+    [columnsSchema, resourceSchema]
+  )
+  const state = useResourceUrlState(fields)
+  const selection = useRowSelection(data, (row) =>
+    getRecordId(row, primaryKeys)
+  )
+
+  const handleDelete = async () => {
+    const rows = selection.selectedRows
     try {
       await deleteRows(
         rows.map((row) =>
@@ -67,7 +80,8 @@ export function ResourceList({
           )
         )
       )
-      queryClient.invalidateQueries({
+      selection.clear()
+      void queryClient.invalidateQueries({
         queryKey: ["supasheet", "resource-data", schema, resource],
       })
       toast.success(
@@ -80,67 +94,71 @@ export function ResourceList({
     }
   }
 
-  const columns = useMemo(
-    () => getResourceDataColumns({ columnsSchema, resourceSchema }),
-    [columnsSchema, resourceSchema]
-  )
-
-  const { table } = useDataTable({
-    columns,
-    data,
-    pageCount,
-    initialState: { pagination: DEFAULT_PAGINATION },
-    getRowId: (row) => primaryKeys.map((key) => row[key.name]).join("/"),
-  })
-
-  const rows = table.getRowModel().rows
-
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
-      <DataTableAdvancedToolbar
-        table={table}
-        hideViewOptions
-        selectionBar={
-          <DataTableSelectionBar
-            table={table}
-            filename={resource}
-            onDelete={canDelete ? handleDelete : undefined}
+      <div className="flex items-center justify-between gap-2">
+        {selection.count > 0 ? (
+          <ClearSelectionButton
+            count={selection.count}
+            onClear={selection.clear}
           />
-        }
-      >
-        <div className="flex flex-1 items-center justify-between gap-2">
+        ) : (
           <div className="flex flex-wrap items-center gap-2">
             <ResourceFilterPresets
-              table={table}
               filterPresets={filterPresets}
+              fields={fields}
+              filters={state.query.filters}
+              onApply={state.setFilters}
             />
-            <DataTableFilterMenu table={table} />
-            <DataTableSortMenu table={table} />
+            <ResourceFilter
+              fields={fields}
+              filters={state.query.filters}
+              joinOperator={state.query.joinOperator}
+              onApply={state.setFilters}
+            />
           </div>
-          <DataTableExportButton table={table} filename={resource} />
+        )}
+        <div className="flex items-center gap-2">
+          {selection.count > 0 && canDelete && primaryKeys.length > 0 && (
+            <DeleteSelectedRowsButton
+              count={selection.count}
+              onDelete={handleDelete}
+            />
+          )}
+          <ResourceExport
+            rows={selection.count ? selection.selectedRows : data}
+            fields={fields}
+            filename={resource}
+          />
         </div>
-      </DataTableAdvancedToolbar>
-      {rows.length === 0 ? (
+      </div>
+      {data.length === 0 ? (
         <ResourceListEmpty />
       ) : (
-        <Subscribe source={table.atoms.rowSelection}>
-          {() => (
-            <div className="min-h-0 flex-1 divide-y overflow-auto rounded-md border bg-background">
-              {rows.map((row) => (
-                <ResourceListRow
-                  key={row.id}
-                  row={row}
-                  listView={listView}
-                  schema={schema}
-                  resource={resource}
-                  primaryKeys={primaryKeys}
-                />
-              ))}
-            </div>
-          )}
-        </Subscribe>
+        <div className="min-h-0 flex-1 divide-y overflow-auto rounded-md border bg-background">
+          {data.map((record) => (
+            <ResourceListRow
+              key={getRecordId(record, primaryKeys)}
+              record={record}
+              selected={selection.isSelected(record)}
+              onSelectedChange={(selected) =>
+                selection.toggle(record, selected)
+              }
+              listView={listView}
+              schema={schema}
+              resource={resource}
+              primaryKeys={primaryKeys}
+            />
+          ))}
+        </div>
       )}
-      <DataTablePagination table={table} />
+      <ResourcePagination
+        page={state.query.page}
+        perPage={state.query.perPage}
+        pageCount={pageCount}
+        onPageChange={state.setPage}
+        onPerPageChange={state.setPerPage}
+      />
     </div>
   )
 }

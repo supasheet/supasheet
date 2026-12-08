@@ -40,9 +40,9 @@ function PendingComponent() {
       <DefaultHeader
         breadcrumbs={[{ title: "Audit Log", url: "/core/audit-logs" }]}
       />
-      <div className="flex flex-1 flex-col">
-        <div className="@container/main flex flex-1 flex-col gap-2">
-          <div className="flex flex-col gap-4 p-2">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="@container/main flex min-h-0 flex-1 flex-col gap-2">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 p-2">
             <DataTableSkeleton columnCount={8} />
           </div>
         </div>
@@ -69,9 +69,9 @@ function RouteComponent() {
       <DefaultHeader
         breadcrumbs={[{ title: "Audit Log", url: "/core/audit-logs" }]}
       />
-      <div className="flex flex-1 flex-col">
-        <div className="@container/main flex flex-1 flex-col gap-2">
-          <div className="flex flex-col gap-4 p-2">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="@container/main flex min-h-0 flex-1 flex-col gap-2">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 p-2">
             <AuditLogTable
               data={data.result}
               columnsSchema={columnsSchema}

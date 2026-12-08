@@ -1,10 +1,9 @@
 import { Link } from "@tanstack/react-router"
 
-import { ArrowUpRightIcon, UserIcon } from "lucide-react"
+import { ArrowUpRightIcon } from "lucide-react"
 
 import { DataTableColumnHeader } from "#/components/data-table/data-table-column-header"
 import { getDataTableSelectColumn } from "#/components/data-table/data-table-select-column"
-import { Avatar, AvatarFallback, AvatarImage } from "#/components/ui/avatar"
 import { getColumnDefMeta } from "#/lib/columns"
 import type { DataTableColumnDef } from "#/lib/data-table-types"
 import type { ColumnSchema } from "#/lib/database-meta.types"
@@ -43,7 +42,7 @@ export function getUsersTableColumns({
     {
       accessorKey: "id",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="ID" />
+        <DataTableColumnHeader column={column} title="ID" />
       ),
       cell: ({ row }) => (
         <span className="font-mono text-xs text-muted-foreground">
@@ -59,25 +58,11 @@ export function getUsersTableColumns({
     {
       accessorKey: "name",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Name" />
+        <DataTableColumnHeader column={column} title="Name" />
       ),
-      cell: ({ row }) => {
-        const name = row.getValue<string>("name")
-        const pictureUrl = row.original.picture_url
-        return (
-          <div className="flex items-center gap-2">
-            <Avatar className="size-7">
-              <AvatarImage src={pictureUrl ?? undefined} alt={name} />
-              <AvatarFallback className="text-xs">
-                {name.slice(0, 2).toUpperCase() || (
-                  <UserIcon className="size-3" />
-                )}
-              </AvatarFallback>
-            </Avatar>
-            <span className="font-medium">{name}</span>
-          </div>
-        )
-      },
+      cell: ({ row }) => (
+        <span className="font-medium">{row.getValue<string>("name")}</span>
+      ),
       enableColumnFilter: true,
       meta: getColumnDefMeta(
         null,
@@ -87,7 +72,7 @@ export function getUsersTableColumns({
     {
       accessorKey: "email",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Email" />
+        <DataTableColumnHeader column={column} title="Email" />
       ),
       cell: ({ row }) => (
         <span className="text-sm text-muted-foreground">
@@ -103,7 +88,7 @@ export function getUsersTableColumns({
     {
       accessorKey: "created_at",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Created At" />
+        <DataTableColumnHeader column={column} title="Created At" />
       ),
       cell: ({ row }) => {
         const value = row.getValue<string | null>("created_at")
@@ -124,7 +109,7 @@ export function getUsersTableColumns({
     {
       accessorKey: "updated_at",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} label="Updated At" />
+        <DataTableColumnHeader column={column} title="Updated At" />
       ),
       cell: ({ row }) => {
         const value = row.getValue<string | null>("updated_at")

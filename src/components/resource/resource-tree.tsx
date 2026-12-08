@@ -40,16 +40,17 @@ export function ResourceTree({
   const pkColumn = primaryKeys[0]?.name
   const parentColumn = treeView.parent
 
-  // Group row ids by their parent id. Null/undefined parent → synthetic root.
-  // O(N) single pass; mutable Map operations only.
   const childrenByParent = useMemo(() => {
     const map = new Map<string, string[]>()
     if (!pkColumn) return map
+    const loadedIds = new Set(rows.map((row) => String(row[pkColumn])))
     for (const row of rows) {
       const id = String(row[pkColumn])
       const parentVal = row[parentColumn]
       const key =
-        parentVal === null || parentVal === undefined
+        parentVal === null ||
+        parentVal === undefined ||
+        !loadedIds.has(String(parentVal))
           ? ROOT_KEY
           : String(parentVal)
       const bucket = map.get(key)

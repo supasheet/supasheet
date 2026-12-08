@@ -1,170 +1,105 @@
-import * as React from "react"
-
 import type { ReactTable, RowData } from "@tanstack/react-table"
 
-import { cn } from "cn"
 import {
-  ChevronsLeft,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
   ChevronsRight,
 } from "lucide-react"
 
 import { Button } from "#/components/ui/button"
-import { useDirection } from "#/components/ui/direction"
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "#/components/ui/select"
 import type { DataTableFeatures } from "#/lib/data-table-features"
 
-interface DataTablePaginationProps<
-  TData extends RowData,
-> extends React.ComponentProps<"div"> {
+interface DataTablePaginationProps<TData extends RowData> {
   table: ReactTable<DataTableFeatures, TData, unknown>
   pageSizeOptions?: number[]
 }
 
 export function DataTablePagination<TData extends RowData>({
   table,
-  pageSizeOptions = [25, 50, 100],
-  className,
-  ...props
+  pageSizeOptions = [10, 25, 50, 100],
 }: DataTablePaginationProps<TData>) {
   return (
-    <table.Subscribe
-      selector={(state) => ({
-        pageIndex: state.pagination.pageIndex,
-        pageSize: state.pagination.pageSize,
-      })}
-    >
-      {({ pageIndex, pageSize }) => (
-        <DataTablePaginationContent
-          table={table}
-          pageIndex={pageIndex}
-          pageSize={pageSize}
-          pageSizeOptions={pageSizeOptions}
-          className={className}
-          {...props}
-        />
+    <table.Subscribe selector={(state) => ({ pagination: state.pagination })}>
+      {({ pagination: { pageIndex, pageSize } }) => (
+        <div className="flex items-center justify-between gap-4 px-2">
+          <div className="flex items-center gap-2">
+            <p className="hidden text-sm font-medium sm:block">Rows per page</p>
+            <Select
+              value={`${pageSize}`}
+              onValueChange={(value) => {
+                if (value != null) table.setPageSize(Number(value))
+              }}
+            >
+              <SelectTrigger
+                className="h-8 w-[70px]"
+                aria-label="Rows per page"
+              >
+                <SelectValue placeholder={pageSize} />
+              </SelectTrigger>
+              <SelectContent side="top">
+                {pageSizeOptions.map((option) => (
+                  <SelectItem key={option} value={`${option}`}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center gap-4 lg:gap-8">
+            <div className="flex items-center justify-center text-sm font-medium whitespace-nowrap">
+              Page {pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                className="hidden lg:flex"
+                onClick={() => table.setPageIndex(0)}
+                disabled={!table.getCanPreviousPage()}
+              >
+                <span className="sr-only">Go to first page</span>
+                <ChevronsLeft />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => table.previousPage()}
+                disabled={!table.getCanPreviousPage()}
+              >
+                <span className="sr-only">Go to previous page</span>
+                <ChevronLeft />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => table.nextPage()}
+                disabled={!table.getCanNextPage()}
+              >
+                <span className="sr-only">Go to next page</span>
+                <ChevronRight />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="hidden lg:flex"
+                onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+                disabled={!table.getCanNextPage()}
+              >
+                <span className="sr-only">Go to last page</span>
+                <ChevronsRight />
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </table.Subscribe>
-  )
-}
-
-interface DataTablePaginationContentProps<
-  TData extends RowData,
-> extends React.ComponentProps<"div"> {
-  table: ReactTable<DataTableFeatures, TData, unknown>
-  pageIndex: number
-  pageSize: number
-  pageSizeOptions: number[]
-}
-
-function DataTablePaginationContent<TData extends RowData>({
-  table,
-  pageIndex,
-  pageSize,
-  pageSizeOptions,
-  className,
-  ...props
-}: DataTablePaginationContentProps<TData>) {
-  const pageSizeLabelId = React.useId()
-  const pageCount = table.getPageCount()
-  const canPreviousPage = table.getCanPreviousPage()
-  const canNextPage = table.getCanNextPage()
-  const dir = useDirection()
-
-  return (
-    <div
-      data-slot="data-table-pagination"
-      className={cn(
-        "flex w-full items-center justify-between gap-2 overflow-auto p-1 sm:gap-8",
-        className
-      )}
-      {...props}
-    >
-      <div className="flex items-center gap-2">
-        <p
-          id={pageSizeLabelId}
-          className="hidden text-sm font-medium whitespace-nowrap sm:block"
-        >
-          Rows per page
-        </p>
-        <Select
-          value={`${pageSize}`}
-          onValueChange={(value) => {
-            if (value == null) return
-            table.setPageSize(Number(value))
-          }}
-        >
-          <SelectTrigger aria-labelledby={pageSizeLabelId} className="w-18">
-            <SelectValue placeholder={pageSize} />
-          </SelectTrigger>
-          <SelectContent side="top" dir={dir}>
-            <SelectGroup>
-              {pageSizeOptions.map((pageSize) => (
-                <SelectItem key={pageSize} value={`${pageSize}`}>
-                  {pageSize}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="flex items-center gap-2 sm:gap-6 lg:gap-8">
-        <div
-          role="status"
-          className="flex items-center justify-center text-sm font-medium whitespace-nowrap"
-        >
-          <span className="hidden sm:inline">Page&nbsp;</span>
-          {pageIndex + 1} of {pageCount}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            aria-label="Go to first page"
-            variant="outline"
-            size="icon"
-            className="hidden lg:flex"
-            onClick={() => table.setPageIndex(0)}
-            disabled={!canPreviousPage}
-          >
-            <ChevronsLeft className="rtl:rotate-180" />
-          </Button>
-          <Button
-            aria-label="Go to previous page"
-            variant="outline"
-            size="icon"
-            onClick={() => table.previousPage()}
-            disabled={!canPreviousPage}
-          >
-            <ChevronLeft className="rtl:rotate-180" />
-          </Button>
-          <Button
-            aria-label="Go to next page"
-            variant="outline"
-            size="icon"
-            onClick={() => table.nextPage()}
-            disabled={!canNextPage}
-          >
-            <ChevronRight className="rtl:rotate-180" />
-          </Button>
-          <Button
-            aria-label="Go to last page"
-            variant="outline"
-            size="icon"
-            className="hidden lg:flex"
-            onClick={() => table.setPageIndex(pageCount - 1)}
-            disabled={!canNextPage}
-          >
-            <ChevronsRight className="rtl:rotate-180" />
-          </Button>
-        </div>
-      </div>
-    </div>
   )
 }

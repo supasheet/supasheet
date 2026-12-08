@@ -1,8 +1,6 @@
-import { memo } from "react"
+import type * as React from "react"
 
-import type { RowData } from "@tanstack/react-table"
-
-import { ChevronDown, ChevronUp, ChevronsUpDown, EyeOff, X } from "lucide-react"
+import { ChevronDown, ChevronUp, ChevronsUpDown, X } from "lucide-react"
 
 import {
   DropdownMenu,
@@ -11,35 +9,38 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu"
-import type { DataTableColumn } from "#/lib/data-table-types"
+import type { ColumnSortItem } from "#/lib/data-table-types"
 import { formatTitle } from "#/lib/format"
 import { cn } from "#/lib/utils"
 
-export const ResourceColumnHeader = memo(function <
-  TData extends RowData,
-  TValue,
->({
-  column,
-  title,
-  className,
-  isSorted,
-}: {
-  column: DataTableColumn<TData, TValue>
+export type SortDirection = "asc" | "desc"
+
+interface ResourceColumnHeaderProps {
   title: string
+  icon?: React.ReactNode
+  isRelationship?: boolean
+  sort?: SortDirection | false
+  onSortChange?: (direction: SortDirection | null) => void
   className?: string
-  isSorted: false | "asc" | "desc"
-}) {
-  if (!column.getCanSort() && !column.getCanHide()) {
+}
+
+export function ResourceColumnHeader({
+  title,
+  icon,
+  isRelationship,
+  sort = false,
+  onSortChange,
+  className,
+}: ResourceColumnHeaderProps) {
+  const label = formatTitle(
+    isRelationship && title.endsWith("_id") ? title.slice(0, -3) : title
+  )
+
+  if (!onSortChange) {
     return (
       <div className={cn("flex items-center gap-2 truncate", className)}>
-        {column.columnDef.meta?.field?.icon && (
-          <span>{column.columnDef.meta.field?.icon}</span>
-        )}
-        {formatTitle(
-          column.columnDef.meta?.field?.isRelationship && title.endsWith("_id")
-            ? title.slice(0, -3)
-            : title
-        )}
+        {icon && <span>{icon}</span>}
+        {label}
       </div>
     )
   }
@@ -52,66 +53,53 @@ export const ResourceColumnHeader = memo(function <
           className
         )}
       >
-        {column.columnDef.meta?.field?.icon && (
-          <span>{column.columnDef.meta.field?.icon}</span>
+        {icon && <span>{icon}</span>}
+        <span className="truncate">{label}</span>
+        {sort === "desc" ? (
+          <ChevronDown />
+        ) : sort === "asc" ? (
+          <ChevronUp />
+        ) : (
+          <ChevronsUpDown />
         )}
-        <span className="truncate">
-          {formatTitle(
-            column.columnDef.meta?.field?.isRelationship &&
-              title.endsWith("_id")
-              ? title.slice(0, -3)
-              : title
-          )}
-        </span>
-        {column.getCanSort() &&
-          (isSorted === "desc" ? (
-            <ChevronDown />
-          ) : isSorted === "asc" ? (
-            <ChevronUp />
-          ) : (
-            <ChevronsUpDown />
-          ))}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-28">
-        {column.getCanSort() && (
-          <>
-            <DropdownMenuCheckboxItem
-              checked={isSorted === "asc"}
-              onClick={() => column.toggleSorting(false)}
-            >
-              <ChevronUp />
-              Asc
-            </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              checked={isSorted === "desc"}
-              onClick={() => column.toggleSorting(true)}
-            >
-              <ChevronDown />
-              Desc
-            </DropdownMenuCheckboxItem>
-            {isSorted && (
-              <DropdownMenuItem onClick={() => column.clearSorting()}>
-                <X />
-                Reset
-              </DropdownMenuItem>
-            )}
-          </>
-        )}
-        {column.getCanHide() && (
-          <DropdownMenuCheckboxItem
-            checked={!column.getIsVisible()}
-            onClick={() => column.toggleVisibility(false)}
-          >
-            <EyeOff />
-            Hide
-          </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          checked={sort === "asc"}
+          onClick={() => onSortChange("asc")}
+        >
+          <ChevronUp />
+          Asc
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+          checked={sort === "desc"}
+          onClick={() => onSortChange("desc")}
+        >
+          <ChevronDown />
+          Desc
+        </DropdownMenuCheckboxItem>
+        {sort && (
+          <DropdownMenuItem onClick={() => onSortChange(null)}>
+            <X />
+            Reset
+          </DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>
   )
-}) as <TData extends RowData, TValue>(props: {
-  column: DataTableColumn<TData, TValue>
-  title: string
-  className?: string
-  isSorted: false | "asc" | "desc"
-}) => React.ReactElement
+}
+
+export function getSortDirection(
+  sorting: ColumnSortItem[],
+  id: string
+): SortDirection | false {
+  const sort = sorting.find((item) => item.id === id)
+  return sort ? (sort.desc ? "desc" : "asc") : false
+}
+
+export function toSorting(
+  id: string,
+  direction: SortDirection | null
+): ColumnSortItem[] {
+  return direction ? [{ id, desc: direction === "desc" }] : []
+}

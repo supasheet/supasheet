@@ -1,21 +1,18 @@
 import { ArrowUpRightIcon } from "lucide-react"
 
+import { DataTableColumnHeader } from "#/components/data-table/data-table-column-header"
 import { getDataTableSelectColumn } from "#/components/data-table/data-table-select-column"
 import { getColumnDefMeta } from "#/lib/columns"
-import type {
-  DataTableColumn,
-  DataTableColumnDef,
-  DataTableRow,
-} from "#/lib/data-table-types"
+import type { DataTableColumnDef } from "#/lib/data-table-types"
 import type {
   ColumnSchema,
   ResourceDataSchema,
   ResourceSchema,
 } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
+import { formatTitle } from "#/lib/format"
 import type { ResourceActionRow } from "#/lib/supabase/data/resource"
 
-import { ResourceColumnHeader } from "../resource-column-header"
 import { ResourceRowActions } from "../resource-row-actions"
 import { ResourceRowCell } from "../resource-row-cell"
 import { DetailRecordTrigger } from "../sheet/detail-record-trigger"
@@ -28,97 +25,88 @@ export function getResourceForeignTableColumns({
   columnsSchema: ColumnSchema[]
   resourceSchema: ResourceSchema
   actions?: ResourceActionRow[]
-}) {
+}): DataTableColumnDef<ResourceDataSchema>[] {
   const tableSchema = isTableSchema(resourceSchema) ? resourceSchema : null
   const primaryKeys = tableSchema?.primary_keys ?? []
   const primaryKeyNames = primaryKeys.map((k) => k.name)
-  const hasPrimaryKeys = primaryKeys.length > 0
 
-  const selectColumns: DataTableColumnDef<ResourceDataSchema>[] = hasPrimaryKeys
-    ? [
-        getDataTableSelectColumn<ResourceDataSchema>(),
-        {
-          id: "detail",
-          header: () => null,
-          cell: ({ row }) => {
-            const pk = Object.fromEntries(
-              primaryKeys.map((k) => [k.name, row.original[k.name]])
-            )
-            return (
-              <DetailRecordTrigger
-                pk={pk}
-                primaryKeyNames={primaryKeyNames}
-                schema={resourceSchema.schema}
-                resource={resourceSchema.name}
-                size="icon-xs"
-                variant="outline"
-                className="size-5 opacity-0 transition-opacity group-hover:opacity-100 [&_svg]:size-3"
-              >
-                <ArrowUpRightIcon />
-              </DetailRecordTrigger>
-            )
-          },
-          size: 40,
-          enableSorting: false,
-          enableHiding: false,
-          enableColumnFilter: false,
-        },
-      ]
-    : []
+  const toolColumns: DataTableColumnDef<ResourceDataSchema>[] = []
 
-  return [
-    ...selectColumns,
-    ...(actions.length > 0
-      ? [
-          {
-            id: "actions",
-            header: () => null,
-            cell: ({ row }: { row: DataTableRow<ResourceDataSchema> }) => (
-              <ResourceRowActions
-                schema={resourceSchema.schema}
-                resource={resourceSchema.name}
-                record={row.original}
-                actions={actions}
-                columnsSchema={columnsSchema}
-              />
-            ),
-            size: 40,
-            enableSorting: false,
-            enableHiding: false,
-            enableColumnFilter: false,
-          },
-        ]
-      : []),
-    ...(columnsSchema ?? []).map((c) => {
-      const meta = getColumnDefMeta(resourceSchema, c)
+  if (primaryKeys.length > 0) {
+    toolColumns.push(getDataTableSelectColumn<ResourceDataSchema>(), {
+      id: "detail",
+      header: () => <span className="sr-only">Open</span>,
+      cell: ({ row }) => (
+        <DetailRecordTrigger
+          pk={Object.fromEntries(
+            primaryKeyNames.map((name) => [name, row.original[name]])
+          )}
+          primaryKeyNames={primaryKeyNames}
+          schema={resourceSchema.schema}
+          resource={resourceSchema.name}
+          size="icon-xs"
+          variant="outline"
+          className="size-5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [&_svg]:size-3"
+        >
+          <ArrowUpRightIcon />
+        </DetailRecordTrigger>
+      ),
+      size: 40,
+      enableSorting: false,
+      enableHiding: false,
+    })
+  }
+
+  if (actions.length > 0) {
+    toolColumns.push({
+      id: "actions",
+      header: () => <span className="sr-only">Actions</span>,
+      cell: ({ row }) => (
+        <ResourceRowActions
+          schema={resourceSchema.schema}
+          resource={resourceSchema.name}
+          record={row.original}
+          actions={actions}
+          columnsSchema={columnsSchema}
+        />
+      ),
+      size: 40,
+      enableSorting: false,
+      enableHiding: false,
+    })
+  }
+
+  const dataColumns = columnsSchema.map(
+    (columnSchema): DataTableColumnDef<ResourceDataSchema> => {
+      const id = columnSchema.name ?? columnSchema.id
+      const meta = getColumnDefMeta(resourceSchema, columnSchema)
+      const name = meta.field?.name ?? id
+      const title = formatTitle(
+        meta.field?.isRelationship && name.endsWith("_id")
+          ? name.slice(0, -3)
+          : name
+      )
 
       return {
-        id: c.name,
-        accessorKey: c.name,
-        header: ({
-          column,
-        }: {
-          column: DataTableColumn<ResourceDataSchema>
-        }) => (
-          <ResourceColumnHeader
-            column={column}
-            title={meta.field?.name ?? c.name}
-            isSorted={column.getIsSorted()}
-          />
+        id,
+        accessorKey: id,
+        header: ({ column }) => (
+          <DataTableColumnHeader column={column} title={title} />
         ),
-        cell: ({ row }: { row: DataTableRow<ResourceDataSchema> }) => (
-          <ResourceRowCell
-            record={row.original}
-            columnSchema={c}
-            resourceSchema={resourceSchema}
-          />
+        cell: ({ row }) => (
+          <div className="max-w-72 truncate">
+            <ResourceRowCell
+              record={row.original}
+              columnSchema={columnSchema}
+              resourceSchema={resourceSchema}
+            />
+          </div>
         ),
-        size: 150,
         enableColumnFilter: true,
-        enableSorting: true,
-        enableHiding: true,
-        meta,
+        meta: { ...meta, label: title },
       }
-    }),
-  ] as DataTableColumnDef<ResourceDataSchema>[]
+    }
+  )
+
+  return [...toolColumns, ...dataColumns]
 }

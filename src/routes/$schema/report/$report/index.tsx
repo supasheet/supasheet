@@ -83,8 +83,8 @@ export const Route = createFileRoute("/$schema/report/$report/")({
             { title: formatTitle(report) },
           ]}
         />
-        <div className="flex flex-1 flex-col">
-          <div className="flex flex-col gap-4 px-4 py-4">
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 p-2">
             <DataTableSkeleton columnCount={5} />
           </div>
         </div>
@@ -194,8 +194,8 @@ function RouteComponent() {
           />
         )}
       </DefaultHeader>
-      <div className="flex flex-1 flex-col">
-        <div className="flex flex-col gap-4 px-4 py-4">
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 p-2">
           <ReportTable
             data={reportData?.result ?? []}
             columnsSchema={columnsSchema ?? []}

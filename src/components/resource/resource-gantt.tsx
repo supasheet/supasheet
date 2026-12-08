@@ -186,7 +186,7 @@ export function ResourceGantt({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col rounded-md border bg-background">
+    <div className="flex min-h-0 flex-1 flex-col rounded-md border bg-background">
       <Gantt
         className="h-full min-h-0"
         events={events}

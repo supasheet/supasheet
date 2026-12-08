@@ -127,6 +127,29 @@
   html {
     @apply font-sans;
   }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 9999px;
+      background-color: var(--border);
+      background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: var(--muted-foreground);
+    }
+  }
 }
 
 .rdg {
@@ -156,34 +179,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
-}
-
-.rdg {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
-}
-
-@supports not (scrollbar-color: auto) {
-  .rdg::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-
-  .rdg::-webkit-scrollbar-track,
-  .rdg::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-
-  .rdg::-webkit-scrollbar-thumb {
-    border: 2px solid transparent;
-    border-radius: 9999px;
-    background-color: var(--border);
-    background-clip: padding-box;
-  }
-
-  .rdg::-webkit-scrollbar-thumb:hover {
-    background-color: var(--muted-foreground);
-  }
 }
 
 .rdg-header-row .rdg-cell {

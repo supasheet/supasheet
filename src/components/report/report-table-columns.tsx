@@ -25,7 +25,7 @@ export function getReportTableColumns(columnsSchema: ColumnSchema[]) {
       }: {
         column: DataTableColumn<Record<string, unknown>>
       }) => (
-        <DataTableColumnHeader column={column} label={meta.label ?? col.name} />
+        <DataTableColumnHeader column={column} title={meta.label ?? col.name} />
       ),
       cell: ({ row }: { row: DataTableRow<Record<string, unknown>> }) => {
         const value = row.getValue(col.name)

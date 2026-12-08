@@ -3,7 +3,6 @@ import { useNavigate } from "@tanstack/react-router"
 import { Checkbox } from "#/components/ui/checkbox"
 import { useInlineFormFlag } from "#/hooks/use-inline-form-flag"
 import { useSheetHref } from "#/hooks/use-sheet-href"
-import type { DataTableRow } from "#/lib/data-table-types"
 import type {
   DatabaseSchemas,
   DatabaseTables,
@@ -17,7 +16,9 @@ import { cn } from "#/lib/utils"
 import { readField } from "./read-field"
 
 interface ResourceListRowProps<S extends DatabaseSchemas> {
-  row: DataTableRow<Record<string, unknown>>
+  record: Record<string, unknown>
+  selected: boolean
+  onSelectedChange: (selected: boolean) => void
   listView: ListLayout
   schema: S
   resource: DatabaseTables<S> | DatabaseViews<S>
@@ -25,7 +26,9 @@ interface ResourceListRowProps<S extends DatabaseSchemas> {
 }
 
 export function ResourceListRow<S extends DatabaseSchemas>({
-  row,
+  record: data,
+  selected,
+  onSelectedChange,
   listView,
   schema,
   resource,
@@ -33,7 +36,6 @@ export function ResourceListRow<S extends DatabaseSchemas>({
 }: ResourceListRowProps<S>) {
   const navigate = useNavigate()
   const inlineForm = useInlineFormFlag(schema, resource)
-  const data = row.original
   const pk = Object.fromEntries(primaryKeys.map((k) => [k.name, data[k.name]]))
   const sheetLink = useSheetHref({ mode: "detail", pk })
 
@@ -70,7 +72,7 @@ export function ResourceListRow<S extends DatabaseSchemas>({
       }}
       className={cn(
         "flex cursor-pointer items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/40",
-        row.getIsSelected() && "bg-muted/60"
+        selected && "bg-muted/60"
       )}
     >
       <div
@@ -78,8 +80,8 @@ export function ResourceListRow<S extends DatabaseSchemas>({
         onKeyDown={(e) => e.stopPropagation()}
       >
         <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(checked) => row.toggleSelected(!!checked)}
+          checked={selected}
+          onCheckedChange={(checked) => onSelectedChange(!!checked)}
           aria-label="Select row"
         />
       </div>

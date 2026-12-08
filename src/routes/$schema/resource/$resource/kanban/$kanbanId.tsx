@@ -1,3 +1,5 @@
+import { useDeferredValue, useMemo } from "react"
+
 import { useSuspenseQuery } from "@tanstack/react-query"
 import {
   Link,
@@ -18,6 +20,8 @@ import type {
   KanbanViewReducedData,
 } from "#/components/resource/resource-kanban"
 import { ResourceViewSwitcher } from "#/components/resource/resource-view-switcher"
+import { ResourceViewToolbar } from "#/components/resource/resource-view-toolbar"
+import { getFilterOnlyQuery } from "#/components/resource/use-resource-table-state"
 import { Button } from "#/components/ui/button"
 import {
   Empty,
@@ -31,6 +35,8 @@ import {
   hasResourcePermission,
   useHasPermission,
 } from "#/hooks/use-permissions"
+import { getFilterVariants } from "#/lib/columns"
+import { getTableQuery, validateTableSearch } from "#/lib/data-table-search"
 import type { KanbanLayout, TableMetadata } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
 import { getEnumBadgeMetaMap, getEnumValues } from "#/lib/fields"
@@ -53,7 +59,9 @@ export const Route = createFileRoute(
       : hasPrivilege
     if (!canSelect) throw notFound()
   },
-  loader: async ({ context, params }) => {
+  validateSearch: validateTableSearch,
+  loaderDeps: ({ search }) => ({ search }),
+  loader: async ({ context, params, deps: { search } }) => {
     const { schema, resource, kanbanId } = params
 
     const meta = JSON.parse(
@@ -66,7 +74,22 @@ export const Route = createFileRoute(
     if (!kanbanView) throw notFound()
 
     context.queryClient.query({
-      ...resourceDataQueryOptions(schema, resource, meta.query),
+      ...resourceDataQueryOptions(
+        schema,
+        resource,
+        meta.query,
+        getFilterOnlyQuery(
+          getTableQuery(
+            search,
+            getFilterVariants(
+              isTableSchema(context.resourceSchema)
+                ? context.resourceSchema
+                : null,
+              context.columnsSchema
+            )
+          )
+        )
+      ),
       staleTime: "static",
     })
 
@@ -204,8 +227,23 @@ function RouteComponent() {
   const { resourceSchema, columnsSchema } = Route.useRouteContext()
 
   const meta = JSON.parse(resourceSchema.comment ?? "{}") as TableMetadata
+  const search = Route.useSearch()
+  const liveQuery = useMemo(
+    () =>
+      getFilterOnlyQuery(
+        getTableQuery(
+          search,
+          getFilterVariants(
+            isTableSchema(resourceSchema) ? resourceSchema : null,
+            columnsSchema
+          )
+        )
+      ),
+    [search, resourceSchema, columnsSchema]
+  )
+  const tableQuery = useDeferredValue(liveQuery)
   const { data: resourceData } = useSuspenseQuery(
-    resourceDataQueryOptions(schema, resource, meta.query)
+    resourceDataQueryOptions(schema, resource, meta.query, tableQuery)
   )
 
   const titleField = kanbanView.title
@@ -279,7 +317,13 @@ function RouteComponent() {
           />
         )}
       </DefaultHeader>
-      <div className="flex min-h-0 flex-1 flex-col p-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 p-2">
+        <ResourceViewToolbar
+          resourceSchema={resourceSchema}
+          columnsSchema={columnsSchema ?? []}
+          filterPresets={meta.filter_presets ?? []}
+          rows={resourceData?.result ?? []}
+        />
         <ResourceKanban
           data={data}
           resourceSchema={resourceSchema}

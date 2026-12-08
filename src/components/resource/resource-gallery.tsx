@@ -4,19 +4,24 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 
 import { EyeIcon, Image as ImageIcon, Trash } from "lucide-react"
-import { Subscribe } from "@tanstack/react-table"
 import { toast } from "sonner"
 
-import { DataTableAdvancedToolbar } from "#/components/data-table/data-table-advanced-toolbar"
-import { DataTableExportButton } from "#/components/data-table/data-table-export-button"
-import { DataTableFilterMenu } from "#/components/data-table/data-table-filter-menu"
-import { DataTablePagination } from "#/components/data-table/data-table-pagination"
-import { DataTableSelectionBar } from "#/components/data-table/data-table-selection-bar"
-import { DataTableSortMenu } from "#/components/data-table/data-table-sort-menu"
-import { getResourceDataColumns } from "#/components/resource/resource-data-columns"
 import { DynamicIcon } from "#/components/resource/resource-definition-utils"
+import { ResourceExport } from "#/components/resource/resource-export"
+import {
+  getResourceFilterFields,
+  ResourceFilter,
+} from "#/components/resource/resource-filter"
 import { ResourceFilterPresets } from "#/components/resource/resource-filter-presets"
+import { ResourcePagination } from "#/components/resource/resource-pagination"
+import {
+  getRecordId,
+  useResourceUrlState,
+  useRowSelection,
+} from "#/components/resource/use-resource-table-state"
+import { ClearSelectionButton } from "#/components/shared/clear-selection-button"
 import { ConfirmDeleteDialog } from "#/components/shared/confirm-delete-dialog"
+import { DeleteSelectedRowsButton } from "#/components/shared/delete-selected-rows-button"
 import { Badge } from "#/components/ui/badge"
 import { Button } from "#/components/ui/button"
 import { ButtonGroup, ButtonGroupSeparator } from "#/components/ui/button-group"
@@ -30,9 +35,7 @@ import {
   EmptyTitle,
 } from "#/components/ui/empty"
 import { useConfirmAction } from "#/hooks/use-confirm-action"
-import { useDataTable } from "#/hooks/use-data-table"
 import { useHasPermission } from "#/hooks/use-permissions"
-import { DEFAULT_PAGINATION } from "#/lib/data-table-search"
 import type {
   ColumnSchema,
   DatabaseSchemas,
@@ -83,11 +86,15 @@ export function ResourceGallery({
     : []
   const isTable = isTableSchema(resourceSchema)
 
-  const columns = useMemo(
-    () => getResourceDataColumns({ columnsSchema, resourceSchema }),
+  const rows = useMemo(() => data.map((item) => item.data), [data])
+  const fields = useMemo(
+    () => getResourceFilterFields({ columnsSchema, resourceSchema }),
     [columnsSchema, resourceSchema]
   )
-  const rows = useMemo(() => data.map((item) => item.data), [data])
+  const state = useResourceUrlState(fields)
+  const selection = useRowSelection(rows, (row) =>
+    getRecordId(row, primaryKeys)
+  )
 
   const queryClient = useQueryClient()
   const canDeleteRows = useHasPermission({
@@ -98,7 +105,8 @@ export function ResourceGallery({
   const { mutateAsync: deleteRows } = useMutation(
     deleteBulkResourceMutationOptions(schema, resource)
   )
-  const handleBulkDelete = async (selected: Record<string, unknown>[]) => {
+  const handleBulkDelete = async () => {
+    const selected = selection.selectedRows
     try {
       await deleteRows(
         selected.map((row) =>
@@ -107,7 +115,8 @@ export function ResourceGallery({
           )
         )
       )
-      queryClient.invalidateQueries({
+      selection.clear()
+      void queryClient.invalidateQueries({
         queryKey: ["supasheet", "resource-data", schema, resource],
       })
       toast.success(
@@ -122,81 +131,87 @@ export function ResourceGallery({
     }
   }
 
-  const { table } = useDataTable({
-    columns,
-    data: rows,
-    pageCount,
-    initialState: { pagination: DEFAULT_PAGINATION },
-    getRowId: (row) => primaryKeys.map((key) => row[key.name]).join("/"),
-  })
-
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
-      <DataTableAdvancedToolbar
-        table={table}
-        hideViewOptions
-        selectionBar={
-          <DataTableSelectionBar
-            table={table}
-            filename={resource}
-            onDelete={isTable && canDeleteRows ? handleBulkDelete : undefined}
+      <div className="flex items-center justify-between gap-2">
+        {selection.count > 0 ? (
+          <ClearSelectionButton
+            count={selection.count}
+            onClear={selection.clear}
           />
-        }
-      >
-        <div className="flex flex-1 items-center justify-between gap-2">
+        ) : (
           <div className="flex flex-wrap items-center gap-2">
             <ResourceFilterPresets
-              table={table}
               filterPresets={filterPresets}
+              fields={fields}
+              filters={state.query.filters}
+              onApply={state.setFilters}
             />
-            <DataTableFilterMenu table={table} />
-            <DataTableSortMenu table={table} />
+            <ResourceFilter
+              fields={fields}
+              filters={state.query.filters}
+              joinOperator={state.query.joinOperator}
+              onApply={state.setFilters}
+            />
           </div>
-          <DataTableExportButton table={table} filename={resource} />
-        </div>
-      </DataTableAdvancedToolbar>
-      <div className="flex min-h-0 flex-1 flex-col overflow-auto p-1">
-      {data.length === 0 ? (
-        <Empty className="min-h-[400px] border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ImageIcon />
-            </EmptyMedia>
-            <EmptyTitle>No items to display</EmptyTitle>
-            <EmptyDescription>
-              There are no gallery items available at the moment.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <Subscribe source={table.atoms.rowSelection}>
-          {() => (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-              {data.map((item, index) => {
-                const resourceId = getPkValue(item.data, primaryKeys)
-                const tableRow = table.getRowModel().rows[index]
-                return (
-                  <GalleryCard
-                    key={resourceId}
-                    item={item}
-                    schema={schema}
-                    resource={resource}
-                    resourceId={resourceId}
-                    primaryKeys={primaryKeys}
-                    isTable={isTable}
-                    selected={tableRow?.getIsSelected() ?? false}
-                    onSelectedChange={(checked) =>
-                      tableRow?.toggleSelected(checked)
-                    }
-                  />
-                )
-              })}
-            </div>
+        )}
+        <div className="flex items-center gap-2">
+          {selection.count > 0 && isTable && canDeleteRows && (
+            <DeleteSelectedRowsButton
+              count={selection.count}
+              onDelete={handleBulkDelete}
+            />
           )}
-        </Subscribe>
-      )}
+          <ResourceExport
+            rows={selection.count ? selection.selectedRows : rows}
+            fields={fields}
+            filename={resource}
+          />
+        </div>
       </div>
-      <DataTablePagination table={table} />
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto p-1">
+        {data.length === 0 ? (
+          <Empty className="min-h-[400px] border">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ImageIcon />
+              </EmptyMedia>
+              <EmptyTitle>No items to display</EmptyTitle>
+              <EmptyDescription>
+                There are no gallery items available at the moment.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+            {data.map((item) => {
+              const resourceId = getPkValue(item.data, primaryKeys)
+              return (
+                <GalleryCard
+                  key={getRecordId(item.data, primaryKeys)}
+                  item={item}
+                  schema={schema}
+                  resource={resource}
+                  resourceId={resourceId}
+                  primaryKeys={primaryKeys}
+                  isTable={isTable}
+                  selected={selection.isSelected(item.data)}
+                  onSelectedChange={(checked) =>
+                    selection.toggle(item.data, checked)
+                  }
+                />
+              )
+            })}
+          </div>
+        )}
+      </div>
+      <ResourcePagination
+        page={state.query.page}
+        perPage={state.query.perPage}
+        pageCount={pageCount}
+        onPageChange={state.setPage}
+        onPerPageChange={state.setPerPage}
+      />
     </div>
   )
 }
