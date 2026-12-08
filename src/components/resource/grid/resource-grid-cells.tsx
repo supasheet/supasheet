@@ -1,5 +1,6 @@
 import type { RenderEditCellProps } from "react-data-grid"
 
+import { Rating } from "#/components/reui/rating"
 import { Checkbox } from "#/components/ui/checkbox"
 import {
   Combobox,
@@ -15,7 +16,6 @@ import {
   ItemDescription,
   ItemTitle,
 } from "#/components/ui/item"
-import { Rating, RatingItem } from "#/components/ui/rating"
 import type {
   ColumnSchema,
   JoinClause,
@@ -95,17 +95,13 @@ export function GridToggleCell({
   return (
     <div className="flex h-full items-center">
       <Rating
-        value={rating}
-        step={0.5}
-        readOnly={!editable}
-        onValueChange={(next) => {
+        rating={rating}
+        size="sm"
+        editable={editable}
+        onRatingChange={(next) => {
           if (next !== rating) onChange({ ...row, [name]: next })
         }}
-      >
-        {Array.from({ length: 5 }, (_, i) => (
-          <RatingItem key={i} />
-        ))}
-      </Rating>
+      />
     </div>
   )
 }
