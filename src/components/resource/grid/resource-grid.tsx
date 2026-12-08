@@ -2,6 +2,10 @@ import { useCallback, useMemo } from "react"
 
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
+import { DataGrid } from "react-data-grid"
+
+import "react-data-grid/lib/styles.css"
+
 import { toast } from "sonner"
 
 import { ResourceExport } from "#/components/resource/resource-export"
@@ -16,7 +20,6 @@ import {
 } from "#/components/resource/use-resource-table-state"
 import { ClearSelectionButton } from "#/components/shared/clear-selection-button"
 import { DeleteSelectedRowsButton } from "#/components/shared/delete-selected-rows-button"
-import { DataGrid } from "#/components/ui/data-grid"
 import { useHasPermission } from "#/hooks/use-permissions"
 import type {
   ColumnSchema,
