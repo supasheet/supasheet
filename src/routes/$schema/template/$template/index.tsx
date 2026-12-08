@@ -14,8 +14,8 @@ import z from "zod"
 
 import { DataTableSkeleton } from "#/components/data-table/data-table-skeleton"
 import { DefaultHeader } from "#/components/layouts/default-header"
-import { ReportTable } from "#/components/report/report-table"
 import { ApplyTemplateDialog } from "#/components/template/apply-template-dialog"
+import { TemplateTable } from "#/components/template/template-table"
 import { Button } from "#/components/ui/button"
 import {
   Empty,
@@ -197,7 +197,7 @@ function RouteComponent() {
       </DefaultHeader>
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex min-h-0 flex-1 flex-col gap-4 p-2">
-          <ReportTable
+          <TemplateTable
             data={templateData?.result ?? []}
             columnsSchema={columnsSchema ?? []}
             pageCount={pageCount}

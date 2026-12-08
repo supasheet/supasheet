@@ -1,19 +1,14 @@
-import { Link, createFileRoute, useRouter } from "@tanstack/react-router"
+import { createFileRoute, useRouter } from "@tanstack/react-router"
 import type { ErrorComponentProps } from "@tanstack/react-router"
 
 import { AlertCircleIcon, LayoutTemplateIcon } from "lucide-react"
 
 import { DefaultHeader } from "#/components/layouts/default-header"
-import { ApplyTemplateDialog } from "#/components/template/apply-template-dialog"
-import { Badge } from "#/components/ui/badge"
-import { Button } from "#/components/ui/button"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "#/components/ui/card"
+  TemplateCard,
+  TemplateCardSkeleton,
+} from "#/components/template/template-card"
+import { Button } from "#/components/ui/button"
 import {
   Empty,
   EmptyDescription,
@@ -21,7 +16,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "#/components/ui/empty"
-import { Skeleton } from "#/components/ui/skeleton"
 import { formatTitle } from "#/lib/format"
 import { pageTitle } from "#/lib/page-title"
 import { templatesQueryOptions } from "#/lib/supabase/data/template"
@@ -44,14 +38,7 @@ export const Route = createFileRoute("/$schema/template/")({
         <DefaultHeader breadcrumbs={[{ title: "Template" }]} />
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 p-4 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="rounded-xl border bg-card p-6">
-              <div className="mb-2 flex items-center gap-3">
-                <Skeleton className="size-5 rounded" />
-                <Skeleton className="h-5 w-32" />
-                <Skeleton className="h-5 w-14 rounded-full" />
-              </div>
-              <Skeleton className="h-4 w-48" />
-            </div>
+            <TemplateCardSkeleton key={i} />
           ))}
         </div>
       </div>
@@ -120,49 +107,11 @@ function RouteComponent() {
       <DefaultHeader breadcrumbs={[{ title: "Template" }]} />
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 p-4 md:grid-cols-2">
         {templates.map((template) => (
-          <div key={template.view_name} className="relative">
-            <Link
-              to="/$schema/template/$template"
-              params={{ schema: params.schema, template: template.view_name }}
-            >
-              <Card>
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <LayoutTemplateIcon className="h-5 w-5" />
-                    <CardTitle>{template.name}</CardTitle>
-                    {template.target_table && (
-                      <Badge variant="secondary">
-                        {formatTitle(template.target_table)}
-                      </Badge>
-                    )}
-                  </div>
-                  {template.description && (
-                    <CardDescription>{template.description}</CardDescription>
-                  )}
-                </CardHeader>
-                <CardContent>
-                  <div className="text-sm text-muted-foreground">
-                    View: {template.view_name}
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-            <div
-              className="absolute right-4 bottom-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <ApplyTemplateDialog
-                schema={params.schema}
-                templateName={template.view_name}
-                defaultTargetTable={template.target_table}
-                trigger={
-                  <Button size="sm" variant="outline">
-                    Apply
-                  </Button>
-                }
-              />
-            </div>
-          </div>
+          <TemplateCard
+            key={template.view_name}
+            schema={params.schema}
+            template={template}
+          />
         ))}
       </div>
     </div>
