@@ -141,11 +141,12 @@ export function ArrayField({
         </ButtonGroup>
         <ButtonGroup>
           <DropdownMenu>
-            {/* @ts-expect-error – Radix asChild typing limitation */}
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon">
-                <SquarePenIcon size={16} aria-hidden="true" />
-              </Button>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="outline" size="icon" aria-label="Set value" />
+              }
+            >
+              <SquarePenIcon size={16} aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {!columnMetadata.required && (

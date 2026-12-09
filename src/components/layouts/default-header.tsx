@@ -1,3 +1,5 @@
+import { Fragment } from "react"
+
 import { Link, useRouterState } from "@tanstack/react-router"
 
 import { LogInIcon } from "lucide-react"
@@ -46,16 +48,20 @@ export function DefaultHeader({
               <Breadcrumb>
                 <BreadcrumbList>
                   {items.map((item) => (
-                    <BreadcrumbItem key={item.title} className="hidden lg:flex">
-                      {item.url ? (
-                        <BreadcrumbLink render={<Link to={item.url} />}>
-                          {item.title}
-                        </BreadcrumbLink>
-                      ) : (
-                        item.title
-                      )}
-                      <BreadcrumbSeparator />
-                    </BreadcrumbItem>
+                    // The separator is its own <li>, so it's a sibling of the
+                    // item, not a child.
+                    <Fragment key={item.title}>
+                      <BreadcrumbItem className="hidden lg:flex">
+                        {item.url ? (
+                          <BreadcrumbLink render={<Link to={item.url} />}>
+                            {item.title}
+                          </BreadcrumbLink>
+                        ) : (
+                          item.title
+                        )}
+                      </BreadcrumbItem>
+                      <BreadcrumbSeparator className="hidden lg:flex" />
+                    </Fragment>
                   ))}
                   <BreadcrumbItem>
                     <BreadcrumbPage>{lastItem.title}</BreadcrumbPage>
