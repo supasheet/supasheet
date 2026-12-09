@@ -67,7 +67,7 @@
 -- Supabase.
 --
 -- Not idempotent: `create schema` / `create type` / `create table`
--- fail on a second run. Re-run `npx supabase db reset` first.
+-- fail on a second run. Re-run `pnpm supabase db reset` first.
 -- ================================================================
 create schema if not exists hr;
 

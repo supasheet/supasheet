@@ -1,3 +1,5 @@
+import { toText } from "#/lib/format"
+
 import type {
   ColumnSchema,
   EnumColumnMetadata,
@@ -9,7 +11,7 @@ export function getPkValue(
   data: ResourceDataSchema,
   primaryKeys: PrimaryKey[]
 ): string {
-  return String(data[primaryKeys[0]?.name] ?? "")
+  return toText(data[primaryKeys[0]?.name] ?? "")
 }
 
 function getEnumsMeta(

@@ -42,7 +42,7 @@ export function SecurityMfaCard() {
   } = useMutation({
     ...unenrollMfaMutationOptions,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["auth", "mfa-factors"] })
+      void queryClient.invalidateQueries({ queryKey: ["auth", "mfa-factors"] })
       toast.success("Two-factor authentication removed")
     },
     onError: (err) => {

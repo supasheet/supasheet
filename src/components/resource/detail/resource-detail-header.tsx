@@ -17,6 +17,7 @@ import type {
   TableMetadata,
 } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
+import { toText } from "#/lib/format"
 import {
   deleteResourceMutationOptions,
   resourceActionsQueryOptions,
@@ -63,11 +64,11 @@ export function ResourceDetailHeader({
     )
     try {
       await deleteRow(pk)
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["supasheet", "resource-data", schema, resource],
       })
       toast.success("Record deleted")
-      navigate({
+      void navigate({
         to: "/$schema/resource/$resource",
         params: { schema, resource },
       })
@@ -86,7 +87,7 @@ export function ResourceDetailHeader({
 
   const titleValue = detailMeta?.title ? record[detailMeta.title] : null
   const hasTitle = titleValue != null && titleValue !== ""
-  const heading = hasTitle ? String(titleValue) : fallbackId
+  const heading = hasTitle ? toText(titleValue) : fallbackId
 
   const badges = (detailMeta?.badges ?? []).flatMap((name) => {
     const col = colByName.get(name)
@@ -110,16 +111,13 @@ export function ResourceDetailHeader({
 
     return [
       <Badge key={name} variant="secondary">
-        {String(value)}
+        {toText(value)}
       </Badge>,
     ]
   })
 
   const { data: actions = [] } = useQuery(
-    resourceActionsQueryOptions(
-      resourceSchema.schema as never,
-      resourceSchema.name
-    )
+    resourceActionsQueryOptions(resourceSchema.schema, resourceSchema.name)
   )
 
   return (

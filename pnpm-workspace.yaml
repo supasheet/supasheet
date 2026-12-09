@@ -1,0 +1,10 @@
+# Vite+ ships its own Vite build (vite-plus-core): every package that asks
+# for `vite` gets it, so plugins and vite-plus share one instance.
+overrides:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vitest: 5.1.2
+
+allowBuilds:
+  esbuild: true
+  lightningcss: true
+  workerd: true

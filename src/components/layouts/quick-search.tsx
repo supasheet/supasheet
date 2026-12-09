@@ -62,7 +62,7 @@ export function QuickSearch({
 
   const handleSelect = (url: string) => {
     setOpen(false)
-    navigate({ to: url as never })
+    void navigate({ to: url as never })
   }
 
   return (

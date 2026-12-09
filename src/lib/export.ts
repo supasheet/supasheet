@@ -2,6 +2,7 @@ import type { RowData } from "@tanstack/react-table"
 
 import type { DataTableInstance } from "#/lib/data-table-types"
 import { getVisibleSelectedRows } from "#/lib/data-table-utils"
+import { toText } from "#/lib/format"
 
 export type ExportFormat = "csv" | "tsv" | "json"
 
@@ -67,9 +68,7 @@ function serializeDelimited(
   delimiter: string
 ): string {
   const serializeCell = (value: unknown): string => {
-    if (value === null || value === undefined) return ""
-    const str =
-      typeof value === "object" ? JSON.stringify(value) : String(value)
+    const str = toText(value)
     return str.includes(delimiter) || /["\n\r]/.test(str)
       ? `"${str.replace(/"/g, '""')}"`
       : str

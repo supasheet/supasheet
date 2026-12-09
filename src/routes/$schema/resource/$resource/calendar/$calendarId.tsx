@@ -42,7 +42,7 @@ import { getFilterVariants } from "#/lib/columns"
 import { getTableQuery, validateTableSearch } from "#/lib/data-table-search"
 import type { CalendarLayout, TableMetadata } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
-import { formatTitle } from "#/lib/format"
+import { formatTitle, toText } from "#/lib/format"
 import { pageTitle } from "#/lib/page-title"
 import { resourceDataQueryOptions } from "#/lib/supabase/data/resource"
 
@@ -80,7 +80,7 @@ export const Route = createFileRoute(
     )
     if (!calendarView) throw notFound()
 
-    context.queryClient.query({
+    void context.queryClient.query({
       ...resourceDataQueryOptions(
         schema,
         resource,
@@ -264,13 +264,13 @@ function RouteComponent() {
           const start = new Date(String(row[startDateField]))
           const end =
             endDateField && row[endDateField]
-              ? new Date(String(row[endDateField]))
+              ? new Date(toText(row[endDateField]))
               : start
           return {
             id: String(i),
-            title: titleField ? String(row[titleField] ?? "") : "",
+            title: titleField ? toText(row[titleField] ?? "") : "",
             color: colorFromString(
-              badgeField ? String(row[badgeField] ?? "") : null
+              badgeField ? toText(row[badgeField] ?? "") : null
             ),
             start,
             end,

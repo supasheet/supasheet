@@ -27,13 +27,15 @@ export function UserDangerZone({ user }: { user: AuthUser }) {
   const navigate = useNavigate()
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const { mutateAsync: deleteUser, isPending: isDeleting } = useMutation({
+  const { mutate: deleteUser, isPending: isDeleting } = useMutation({
     ...adminDeleteUserMutationOptions,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["supasheet", "users"] })
-      queryClient.invalidateQueries({ queryKey: ["admin", "auth", "users"] })
+      void queryClient.invalidateQueries({ queryKey: ["supasheet", "users"] })
+      void queryClient.invalidateQueries({
+        queryKey: ["admin", "auth", "users"],
+      })
       toast.success("User deleted")
-      navigate({
+      void navigate({
         to: "/core/users",
       })
     },

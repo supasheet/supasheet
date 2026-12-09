@@ -87,7 +87,7 @@ export function ApplyTemplateDialog({
                 onChange={(e) => setTargetTable(e.target.value)}
                 placeholder="table_name"
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") handleApply()
+                  if (e.key === "Enter") void handleApply()
                 }}
               />
             </div>

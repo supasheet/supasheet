@@ -45,7 +45,7 @@ export function AvatarField({ columnMetadata, columnSchema }: FileFieldProps) {
       }
 
       setError(null)
-      ;(async () => {
+      void (async () => {
         try {
           const url = await uploadFileToStorage(supabase, file, storagePath)
 
@@ -102,7 +102,7 @@ export function AvatarField({ columnMetadata, columnSchema }: FileFieldProps) {
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault()
-                      handleRemoveClick()
+                      void handleRemoveClick()
                     }
                   }}
                   aria-label={`Remove ${currentValue.name}`}

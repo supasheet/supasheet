@@ -1,4 +1,9 @@
-import { Link, createFileRoute, notFound, redirect } from "@tanstack/react-router"
+import {
+  Link,
+  createFileRoute,
+  notFound,
+  redirect,
+} from "@tanstack/react-router"
 
 import { FileXIcon } from "lucide-react"
 

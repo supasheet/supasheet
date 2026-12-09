@@ -69,7 +69,7 @@ function ResourceImportSheetBody({
   resource,
 }: ResourceImportSheetProps) {
   const queryClient = useQueryClient()
-  const { data: columnsSchema = [] } = useSuspenseQuery(
+  const { data: columnsSchema } = useSuspenseQuery(
     columnsSchemaQueryOptions(schema as never, resource as never)
   )
 
@@ -156,7 +156,7 @@ function ResourceImportSheetBody({
     setDone(true)
 
     if (inserted > 0) {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["supasheet", "resource-data", schema, resource],
       })
       toast.success(

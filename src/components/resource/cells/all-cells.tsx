@@ -41,7 +41,7 @@ export const AllCells = memo(function ({
         <SelectCell value={value as string} columnMetadata={columnMetadata} />
       )
     case "money":
-      return value ? `${value}` : ""
+      return (value as string | null) ?? ""
     case "json":
       return (
         <pre className="truncate">

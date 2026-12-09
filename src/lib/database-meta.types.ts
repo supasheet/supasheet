@@ -21,16 +21,24 @@ export type IconName = {
     : never
 }[keyof typeof LucideIcons]
 
+// Distributive over TSchema (the outer `TSchema extends DatabaseSchemas`):
+// for a union of schemas, the result is the union of each schema's names.
+// Without it, `keyof` of the union keeps only names shared by every schema,
+// which made `DatabaseTables<DatabaseSchemas>` resolve to `never`.
 export type DatabaseTables<TSchema extends DatabaseSchemas> =
-  Database[TSchema] extends { Tables: infer TTables }
-    ? TTables extends Record<string, unknown>
-      ? keyof TTables & string
+  TSchema extends DatabaseSchemas
+    ? Database[TSchema] extends { Tables: infer TTables }
+      ? TTables extends Record<string, unknown>
+        ? keyof TTables & string
+        : never
       : never
     : never
 export type DatabaseViews<TSchema extends DatabaseSchemas> =
-  Database[TSchema] extends { Views: infer TViews }
-    ? TViews extends Record<string, unknown>
-      ? keyof TViews & string
+  TSchema extends DatabaseSchemas
+    ? Database[TSchema] extends { Views: infer TViews }
+      ? TViews extends Record<string, unknown>
+        ? keyof TViews & string
+        : never
       : never
     : never
 

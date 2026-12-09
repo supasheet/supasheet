@@ -10,14 +10,9 @@ import { DataTableViewOptions } from "#/components/data-table/data-table-view-op
 import { dataTableFeatures } from "#/lib/data-table-features"
 import { DEFAULT_PAGINATION } from "#/lib/data-table-search"
 import type { DataTableColumnDef } from "#/lib/data-table-types"
+import { toText } from "#/lib/format"
 
 type ResultRow = Record<string, unknown>
-
-function formatCell(v: unknown): string {
-  if (v === null || v === undefined) return ""
-  if (typeof v === "object") return JSON.stringify(v)
-  return String(v)
-}
 
 /**
  * Client-side table for AI query results. Unlike the resource tables its state
@@ -33,9 +28,7 @@ export function ResultDataTable({ rows }: { rows: ResultRow[] }) {
         <DataTableColumnHeader column={column} title={key} />
       ),
       cell: ({ row }) => (
-        <span className="font-mono text-xs">
-          {formatCell(row.getValue(key))}
-        </span>
+        <span className="font-mono text-xs">{toText(row.getValue(key))}</span>
       ),
       meta: { label: key },
     }))

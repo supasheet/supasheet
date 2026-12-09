@@ -164,7 +164,8 @@ export const singleResourceDataQueryOptions = <S extends DatabaseSchemas>(
       const { data, error } = await query.maybeSingle()
       if (error) throw error
 
-      return data ?? (null as Record<string, unknown> | null)
+      // Rows of a runtime-chosen resource have no static shape.
+      return (data ?? null) as Record<string, unknown> | null
     },
     staleTime: 0,
   })
@@ -191,7 +192,8 @@ export const singleForeignTableDataQueryOptions = <S extends DatabaseSchemas>(
       const { data, error } = await query.maybeSingle()
       if (error) throw error
 
-      return data ?? (null as Record<string, unknown> | null)
+      // Rows of a runtime-chosen resource have no static shape.
+      return (data ?? null) as Record<string, unknown> | null
     },
     staleTime: 0,
   })

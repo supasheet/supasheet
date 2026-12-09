@@ -21,7 +21,7 @@ export const Route = createFileRoute("/core/audit_logs/")({
       ...columnsSchemaQueryOptions("supasheet", "audit_logs"),
       staleTime: "static",
     })
-    context.queryClient.query({
+    void context.queryClient.query({
       ...auditLogsQueryOptions(
         getTableQuery(search, getFilterVariants(null, columnsSchema))
       ),

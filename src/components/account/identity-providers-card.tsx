@@ -84,7 +84,7 @@ export function IdentityProvidersCard() {
   } = useMutation({
     ...linkIdentityMutationOptions,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["auth", "identities"] })
+      void queryClient.invalidateQueries({ queryKey: ["auth", "identities"] })
       toast.success("Identity linked")
     },
     onError: (err) => {
@@ -101,7 +101,7 @@ export function IdentityProvidersCard() {
   } = useMutation({
     ...unlinkIdentityMutationOptions,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["auth", "identities"] })
+      void queryClient.invalidateQueries({ queryKey: ["auth", "identities"] })
       toast.success("Identity unlinked")
     },
     onError: (err) => {

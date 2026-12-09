@@ -12,6 +12,7 @@ import {
 import type {
   DatabaseSchemas,
   DatabaseTables,
+  DatabaseViews,
   TableMetadata,
   ViewLayout,
   ViewLayoutType,
@@ -28,7 +29,7 @@ const VIEW_TYPE_ICON: Record<ViewLayoutType, LucideIcon> = {
 
 function resolveMetaViewTarget<S extends DatabaseSchemas>(
   schema: S,
-  resource: DatabaseTables<S>,
+  resource: DatabaseTables<S> | DatabaseViews<S>,
   view: ViewLayout
 ) {
   if (view.type === "kanban") {
@@ -71,7 +72,7 @@ function resolveMetaViewTarget<S extends DatabaseSchemas>(
 
 export function resolvePrimaryViewTarget<S extends DatabaseSchemas>(
   schema: S,
-  resource: DatabaseTables<S>,
+  resource: DatabaseTables<S> | DatabaseViews<S>,
   meta: TableMetadata
 ) {
   const primary = meta.primary_view
@@ -96,7 +97,7 @@ export type AvailableView = {
 
 export function getAvailableViews<S extends DatabaseSchemas>(
   schema: S,
-  resource: DatabaseTables<S>,
+  resource: DatabaseTables<S> | DatabaseViews<S>,
   meta: TableMetadata
 ): AvailableView[] {
   const builtIn: AvailableView[] = [

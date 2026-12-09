@@ -66,7 +66,7 @@
 -- matching the rest of the Supasheet examples.
 --
 -- Not idempotent beyond the auth rows: re-running inserts duplicate
--- primary keys. Run `npx supabase db reset` to start over.
+-- primary keys. Run `pnpm supabase db reset` to start over.
 -- ================================================================
 ----------------------------------------------------------------
 -- Users

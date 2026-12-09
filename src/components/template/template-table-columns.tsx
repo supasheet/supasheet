@@ -6,11 +6,12 @@ import type {
   DataTableRow,
 } from "#/lib/data-table-types"
 import type { ColumnSchema } from "#/lib/database-meta.types"
+import { toText } from "#/lib/format"
 
 function formatCellValue(value: unknown): string {
   if (value === null || value === undefined) return "—"
   if (typeof value === "object") return JSON.stringify(value)
-  return String(value)
+  return toText(value)
 }
 
 export function getTemplateTableColumns(columnsSchema: ColumnSchema[]) {

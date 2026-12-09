@@ -69,7 +69,7 @@ export function ResourceActions({
   ).fields?.quick_create
 
   function handleRefresh() {
-    queryClient.invalidateQueries({
+    void queryClient.invalidateQueries({
       queryKey: ["supasheet", "resource-data", schema, resource],
     })
     toast.success("Data refreshed")
@@ -77,7 +77,7 @@ export function ResourceActions({
 
   function handleImport() {
     if (importLink)
-      navigate({
+      void navigate({
         to: importLink.to as never,
         search: importLink.search as never,
       })

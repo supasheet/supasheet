@@ -79,7 +79,7 @@ export const Route = createFileRoute(
     )
     if (!ganttView) throw notFound()
 
-    context.queryClient.query({
+    void context.queryClient.query({
       ...resourceDataQueryOptions(
         schema,
         resource,

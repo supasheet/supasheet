@@ -117,7 +117,7 @@ export function ResourceKanban({
         { pk, data: { [groupBy]: meta.overContainer } },
         {
           onSuccess: () => {
-            queryClient.invalidateQueries({
+            void queryClient.invalidateQueries({
               queryKey: ["supasheet", "resource-data", schema, resource],
             })
           },

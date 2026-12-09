@@ -69,7 +69,7 @@ export const Route = createFileRoute(
     )
     if (!treeView) throw notFound()
 
-    context.queryClient.query({
+    void context.queryClient.query({
       ...resourceDataQueryOptions(
         schema,
         resource,
@@ -235,7 +235,7 @@ function RouteComponent() {
   const handleSelect = (row: Record<string, unknown>) => {
     const pk = Object.fromEntries(primaryKeys.map((k) => [k.name, row[k.name]]))
     if (sheetLink) {
-      navigate({
+      void navigate({
         to: sheetLink.to as never,
         search: { ...sheetLink.search, pk } as never,
       })

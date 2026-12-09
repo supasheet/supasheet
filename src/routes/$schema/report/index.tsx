@@ -93,7 +93,7 @@ export const Route = createFileRoute("/$schema/report/")({
 
 function RouteComponent() {
   const params = Route.useParams()
-  const { reports = [] } = Route.useLoaderData()
+  const { reports } = Route.useLoaderData()
 
   if (reports.length === 0) {
     return (

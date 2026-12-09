@@ -10,6 +10,7 @@ import type {
   PrimaryKey,
   TableSchema,
 } from "#/lib/database-meta.types"
+import { toText } from "#/lib/format"
 
 export function isSkippedForUpdate(
   col: ColumnSchema,
@@ -116,7 +117,7 @@ export function evaluateConditionalField(
 ): boolean {
   return conditions.every((c) => {
     const fieldValue = values[c.id]
-    const raw = String(fieldValue ?? "")
+    const raw = toText(fieldValue ?? "")
     const single = Array.isArray(c.value) ? (c.value[0] ?? "") : c.value
     const num = Number(raw)
     const compare = Number(single)

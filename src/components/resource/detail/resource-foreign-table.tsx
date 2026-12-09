@@ -31,6 +31,7 @@ import type {
   TableMetadata,
 } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
+import { toText } from "#/lib/format"
 import {
   deleteBulkResourceMutationOptions,
   foreignTableDataQueryOptions,
@@ -68,7 +69,7 @@ export function ResourceForeignTable({
   const canInsert = useHasPermission({ schema, resource, action: "insert" })
 
   const { data: actions = [] } = useQuery(
-    resourceActionsQueryOptions(schema as never, resource)
+    resourceActionsQueryOptions(schema, resource)
   )
 
   const hasParentValue =
@@ -150,7 +151,7 @@ export function ResourceForeignTable({
   }
 
   const defaults = hasParentValue
-    ? { [parentColumn]: String(parentValue) }
+    ? { [parentColumn]: toText(parentValue) }
     : undefined
 
   const newRecordUrl = (() => {

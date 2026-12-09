@@ -17,7 +17,7 @@ import {
 } from "#/components/ui/table"
 import type { FormResult } from "#/hooks/use-custom-form"
 import { computeAggregate, formatAggregateValue } from "#/lib/aggregate"
-import { formatTitle } from "#/lib/format"
+import { formatTitle, toText } from "#/lib/format"
 
 function formatCellValue(value: unknown) {
   if (value === null || value === undefined)
@@ -29,7 +29,7 @@ function formatCellValue(value: unknown) {
         {JSON.stringify(value)}
       </code>
     )
-  return String(value)
+  return toText(value)
 }
 
 function isNumericColumn(values: unknown[]) {

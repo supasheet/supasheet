@@ -31,7 +31,7 @@ export function UpdatePasswordForm() {
       }
       queryClient.setQueryData(authUserQueryOptions.queryKey, data.user)
       toast.success("Password updated")
-      navigate({ to: "/", replace: true })
+      void navigate({ to: "/", replace: true })
     },
   })
 
@@ -49,7 +49,7 @@ export function UpdatePasswordForm() {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          form.handleSubmit()
+          void form.handleSubmit()
         }}
       >
         <FieldGroup>

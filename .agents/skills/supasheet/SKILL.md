@@ -31,7 +31,7 @@ Every feature follows the same migration shape. Order matters.
 7. **Attach triggers** — audit and/or notification triggers as needed.
 8. **End the migration with `select supasheet.refresh_metadata();`** — the metadata catalog is materialized views and is NOT auto-refreshed.
 9. **Expose the schema** in `supabase/config.toml` under BOTH `[api].schemas` and `[api].extra_search_path`, then restart Supabase.
-10. **Regenerate types** — `npx supabase gen types typescript --local --schema public --schema supasheet --schema <yours> > src/lib/database.types.ts`.
+10. **Regenerate types** — `pnpm supabase gen types typescript --local --schema public --schema supasheet --schema <yours> > src/lib/database.types.ts`.
 
 ## Critical Gotchas
 

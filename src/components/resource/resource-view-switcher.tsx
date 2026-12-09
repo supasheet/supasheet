@@ -18,6 +18,7 @@ import {
 import type {
   DatabaseSchemas,
   DatabaseTables,
+  DatabaseViews,
   TableMetadata,
 } from "#/lib/database-meta.types"
 import { getAvailableViews } from "#/lib/resource-view"
@@ -29,7 +30,7 @@ export function ResourceViewSwitcher<S extends DatabaseSchemas>({
   currentViewId,
 }: {
   schema: S
-  resource: DatabaseTables<S>
+  resource: DatabaseTables<S> | DatabaseViews<S>
   meta: TableMetadata
   currentViewId: string
 }) {
@@ -45,7 +46,7 @@ export function ResourceViewSwitcher<S extends DatabaseSchemas>({
   function handleViewChange(value: string) {
     const view = availableViews.find((v) => v.id === value)
     if (!view) return
-    navigate(view.target)
+    void navigate(view.target)
   }
 
   return (

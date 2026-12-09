@@ -11,6 +11,7 @@ import type {
   TableMetadata,
   TableSchema,
 } from "#/lib/database-meta.types"
+import { toText } from "#/lib/format"
 import {
   insertResourceMutationOptions,
   updateResourceMutationOptions,
@@ -115,7 +116,7 @@ export function ResourceFormSheetContent({
             ])
           )
           await updateMutation.mutateAsync({ pk, data })
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: [
               "supasheet",
               "resource-data",
@@ -127,7 +128,7 @@ export function ResourceFormSheetContent({
           })
           toast.success("Record updated")
         }
-        queryClient.invalidateQueries({
+        void queryClient.invalidateQueries({
           queryKey: ["supasheet", "resource-data", schema, resource],
         })
         onClose()
@@ -145,7 +146,7 @@ export function ResourceFormSheetContent({
       className="flex min-h-0 flex-1 flex-col"
       onSubmit={(e) => {
         e.preventDefault()
-        form.handleSubmit()
+        void form.handleSubmit()
       }}
     >
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
@@ -156,7 +157,7 @@ export function ResourceFormSheetContent({
               <Field key={name}>
                 <FieldLabel>{name}</FieldLabel>
                 <Input
-                  value={String(
+                  value={toText(
                     (record as Record<string, unknown>)[name] ?? ""
                   )}
                   disabled

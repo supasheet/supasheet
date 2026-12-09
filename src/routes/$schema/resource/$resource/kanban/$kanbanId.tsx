@@ -40,7 +40,7 @@ import { getTableQuery, validateTableSearch } from "#/lib/data-table-search"
 import type { KanbanLayout, TableMetadata } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
 import { getEnumBadgeMetaMap, getEnumValues } from "#/lib/fields"
-import { formatTitle } from "#/lib/format"
+import { formatTitle, toText } from "#/lib/format"
 import { pageTitle } from "#/lib/page-title"
 import { resourceDataQueryOptions } from "#/lib/supabase/data/resource"
 
@@ -73,7 +73,7 @@ export const Route = createFileRoute(
     )
     if (!kanbanView) throw notFound()
 
-    context.queryClient.query({
+    void context.queryClient.query({
       ...resourceDataQueryOptions(
         schema,
         resource,
@@ -259,25 +259,25 @@ function RouteComponent() {
   for (const row of resourceData?.result ?? []) {
     const groupValue =
       groupByField && row[groupByField] != null
-        ? String(row[groupByField])
+        ? toText(row[groupByField])
         : "Uncategorized"
 
     if (!data[groupValue]) data[groupValue] = []
 
     const badge =
-      badgeField && row[badgeField] != null ? String(row[badgeField]) : null
+      badgeField && row[badgeField] != null ? toText(row[badgeField]) : null
 
     const item: KanbanViewData = {
       title:
-        titleField && row[titleField] != null ? String(row[titleField]) : null,
+        titleField && row[titleField] != null ? toText(row[titleField]) : null,
       description:
         descriptionField && row[descriptionField] != null
-          ? String(row[descriptionField])
+          ? toText(row[descriptionField])
           : null,
       badge,
       badgeIcon: badge ? badgeMeta[badge]?.icon : undefined,
       badgeVariant: badge ? badgeMeta[badge]?.variant : undefined,
-      date: dateField && row[dateField] != null ? String(row[dateField]) : null,
+      date: dateField && row[dateField] != null ? toText(row[dateField]) : null,
       data: row,
     }
 

@@ -26,11 +26,7 @@ import {
 } from "#/components/ui/empty"
 import { getFilterVariants } from "#/lib/columns"
 import { getTableQuery, validateTableSearch } from "#/lib/data-table-search"
-import type {
-  DatabaseSchemas,
-  DatabaseTables,
-  DatabaseViews,
-} from "#/lib/database-meta.types"
+import type { DatabaseSchemas, DatabaseViews } from "#/lib/database-meta.types"
 import { formatTitle } from "#/lib/format"
 import { pageTitle } from "#/lib/page-title"
 import { columnsSchemaQueryOptions } from "#/lib/supabase/data/meta"
@@ -42,7 +38,7 @@ import {
 export const Route = createFileRoute("/$schema/report/$report/")({
   params: z.object({
     schema: z.string<DatabaseSchemas>(),
-    report: z.string<DatabaseTables<DatabaseSchemas>>(),
+    report: z.string<DatabaseViews<DatabaseSchemas>>(),
   }),
   validateSearch: validateTableSearch,
   loaderDeps: ({ search }) => ({ search }),
@@ -60,7 +56,7 @@ export const Route = createFileRoute("/$schema/report/$report/")({
 
     if (!report || !columnsSchema?.length) throw notFound()
 
-    context.queryClient.query({
+    void context.queryClient.query({
       ...reportDataQueryOptions(
         params.schema,
         params.report,

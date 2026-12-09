@@ -9,6 +9,7 @@ import type {
   JoinOperator,
 } from "#/lib/data-table-types"
 import { getIsActiveFilter, JOIN_OPERATORS } from "#/lib/data-table-utils"
+import { toText } from "#/lib/format"
 
 export const DEFAULT_PAGE_SIZE = 25
 export const DEFAULT_PAGINATION = { pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE }
@@ -33,7 +34,7 @@ function toStrings(value: unknown): string[] {
 }
 
 function toPositiveInt(value: unknown, fallback: number) {
-  const parsed = Number.parseInt(String(value ?? ""), 10)
+  const parsed = Number.parseInt(toText(value ?? ""), 10)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
 }
 

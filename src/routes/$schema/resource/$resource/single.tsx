@@ -27,7 +27,7 @@ import { Skeleton } from "#/components/ui/skeleton"
 import { hasResourcePermission } from "#/hooks/use-permissions"
 import type { ViewMetadata } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
-import { formatTitle } from "#/lib/format"
+import { formatTitle, toText } from "#/lib/format"
 import { pageTitle } from "#/lib/page-title"
 import {
   resourceActionsQueryOptions,
@@ -48,14 +48,14 @@ export const Route = createFileRoute("/$schema/resource/$resource/single")({
     if (!canSelect) throw notFound()
   },
   loader: async ({ context, params: { schema, resource } }) => {
-    context.queryClient.query({
+    void context.queryClient.query({
       ...resourceDataQueryOptions(schema, resource, undefined, {
         page: 1,
         perPage: 1,
       }),
       staleTime: "static",
     })
-    context.queryClient.query({
+    void context.queryClient.query({
       ...resourceActionsQueryOptions(schema, resource),
       staleTime: "static",
     })
@@ -207,7 +207,7 @@ function RouteComponent() {
 
   const fallbackId =
     record && primaryKeys.length > 0
-      ? primaryKeys.map((k) => String(record[k.name] ?? "")).join(" / ")
+      ? primaryKeys.map((k) => toText(record[k.name] ?? "")).join(" / ")
       : null
 
   return (

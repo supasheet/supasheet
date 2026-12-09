@@ -52,7 +52,7 @@ export function ResourceComments({
     ...insertCommentMutationOptions(),
     onSuccess: () => {
       setNewContent("")
-      invalidate()
+      void invalidate()
     },
   })
 
@@ -60,7 +60,7 @@ export function ResourceComments({
     ...updateCommentMutationOptions(),
     onSuccess: () => {
       setEditingComment(null)
-      invalidate()
+      void invalidate()
     },
   })
 

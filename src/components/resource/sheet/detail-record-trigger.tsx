@@ -6,6 +6,7 @@ import { buttonVariants } from "#/components/ui/button"
 import type { Button } from "#/components/ui/button"
 import { useInlineFormFlag } from "#/hooks/use-inline-form-flag"
 import { useSheetHref } from "#/hooks/use-sheet-href"
+import { toText } from "#/lib/format"
 import { cn } from "#/lib/utils"
 
 type ButtonProps = React.ComponentProps<typeof Button>
@@ -60,7 +61,7 @@ export function DetailRecordTrigger({
     )
   }
 
-  const resourceId = String(pk[primaryKeyNames[0]] ?? "")
+  const resourceId = toText(pk[primaryKeyNames[0]] ?? "")
 
   return (
     <Link

@@ -23,7 +23,7 @@ import type {
   EnumColumnMetadata,
   IconName,
 } from "#/lib/database-meta.types"
-import { formatTitle } from "#/lib/format"
+import { formatTitle, toText } from "#/lib/format"
 import type { ResourceActionRow } from "#/lib/supabase/data/resource"
 
 interface ResourceRowActionsProps {
@@ -149,7 +149,7 @@ export function ResourceRowActions({
                     </DropdownMenuSubTrigger>
                     <DropdownMenuSubContent>
                       <DropdownMenuRadioGroup
-                        value={currentValue != null ? String(currentValue) : ""}
+                        value={currentValue != null ? toText(currentValue) : ""}
                         onValueChange={(value) => selectAction(action, value)}
                       >
                         {options.map((option) => (

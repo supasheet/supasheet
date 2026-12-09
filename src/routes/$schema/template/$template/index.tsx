@@ -26,11 +26,7 @@ import {
 } from "#/components/ui/empty"
 import { getFilterVariants } from "#/lib/columns"
 import { getTableQuery, validateTableSearch } from "#/lib/data-table-search"
-import type {
-  DatabaseSchemas,
-  DatabaseTables,
-  DatabaseViews,
-} from "#/lib/database-meta.types"
+import type { DatabaseSchemas, DatabaseViews } from "#/lib/database-meta.types"
 import { formatTitle } from "#/lib/format"
 import { pageTitle } from "#/lib/page-title"
 import { columnsSchemaQueryOptions } from "#/lib/supabase/data/meta"
@@ -42,7 +38,7 @@ import {
 export const Route = createFileRoute("/$schema/template/$template/")({
   params: z.object({
     schema: z.string<DatabaseSchemas>(),
-    template: z.string<DatabaseTables<DatabaseSchemas>>(),
+    template: z.string<DatabaseViews<DatabaseSchemas>>(),
   }),
   validateSearch: validateTableSearch,
   loaderDeps: ({ search }) => ({ search }),
@@ -61,7 +57,7 @@ export const Route = createFileRoute("/$schema/template/$template/")({
     const template = templates.find((t) => t.view_name === params.template)
     if (!template || !columnsSchema?.length) throw notFound()
 
-    context.queryClient.query({
+    void context.queryClient.query({
       ...templateDataQueryOptions(
         params.schema,
         params.template,

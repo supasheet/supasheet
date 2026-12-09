@@ -1,5 +1,6 @@
 import { coerceColumnValue } from "#/lib/columns"
 import type { ColumnSchema } from "#/lib/database-meta.types"
+import { toText } from "#/lib/format"
 
 export const IMPORT_BATCH_SIZE = 500
 
@@ -77,7 +78,7 @@ export function parseJSON(text: string): ParsedData {
           }
           if (value === null || value === undefined) return [key, ""]
           if (typeof value === "object") return [key, JSON.stringify(value)]
-          return [key, String(value)]
+          return [key, toText(value)]
         })
       )
     )

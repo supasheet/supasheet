@@ -48,7 +48,7 @@ export function SecurityPasswordCard() {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          form.handleSubmit()
+          void form.handleSubmit()
         }}
       >
         <CardContent className="space-y-4 py-4">

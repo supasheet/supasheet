@@ -27,6 +27,7 @@ import type {
 } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
 import { getPkValue } from "#/lib/fields"
+import { toText } from "#/lib/format"
 import { updateResourceMutationOptions } from "#/lib/supabase/data/resource"
 
 const UNGROUPED_ID = "__ungrouped__"
@@ -56,20 +57,20 @@ export function buildGanttData(
     rowIds.add(rowId)
 
     const groupValue =
-      group && row[group] != null ? String(row[group]) : UNGROUPED_ID
+      group && row[group] != null ? toText(row[group]) : UNGROUPED_ID
 
     const leaf: GanttResource = {
       id: rowId,
-      title: title ? String(row[title] ?? "") : "",
+      title: title ? toText(row[title] ?? "") : "",
     }
     if (!groups.has(groupValue)) groups.set(groupValue, [])
     groups.get(groupValue)!.push(leaf)
 
     events.push({
       id: rowId,
-      title: title ? String(row[title] ?? "") : "",
-      start: new Date(String(row[start_date])),
-      end: new Date(String(row[end_date])),
+      title: title ? toText(row[title] ?? "") : "",
+      start: new Date(toText(row[start_date])),
+      end: new Date(toText(row[end_date])),
       allDay: true,
       resourceId: rowId,
       progress:
@@ -77,7 +78,7 @@ export function buildGanttData(
           ? row[progress]
           : undefined,
       color: badge
-        ? colorFromString(row[badge] != null ? String(row[badge]) : null)
+        ? colorFromString(row[badge] != null ? toText(row[badge]) : null)
         : undefined,
       data: row,
     })
@@ -163,7 +164,7 @@ export function ResourceGantt({
       { pk: getPk(row), data: patch },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: ["supasheet", "resource-data", schema, resource],
           })
         },

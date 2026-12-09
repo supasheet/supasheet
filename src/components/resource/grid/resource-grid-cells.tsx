@@ -22,6 +22,7 @@ import type {
   LookupConfig,
   Relationship,
 } from "#/lib/database-meta.types"
+import { toText } from "#/lib/format"
 import { convertTimeToUserTimezone, getTimeWithTimezone } from "#/lib/time"
 import type { ColumnFieldMetadata } from "#/types/fields"
 
@@ -119,12 +120,6 @@ const inputClassName =
   "size-full bg-background px-2 text-sm text-foreground outline-none"
 
 const pad = (n: number) => String(n).padStart(2, "0")
-
-function toText(value: unknown) {
-  if (value == null) return ""
-  if (typeof value === "object") return JSON.stringify(value)
-  return String(value as string | number | boolean | bigint)
-}
 
 function toDateTimeInput(value: unknown) {
   if (value == null || value === "") return ""

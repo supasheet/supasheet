@@ -254,7 +254,7 @@ function GalleryCard<S extends DatabaseSchemas>({
     )
     try {
       await deleteRow(pk)
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["supasheet", "resource-data", schema, resource],
       })
       toast.success("Record deleted")

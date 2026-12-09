@@ -34,7 +34,7 @@ type GenericView =
     }
 
 type GenericFunction = {
-  Args: Record<string, unknown> | never
+  Args: Record<string, unknown>
   Returns: unknown
   SetofOptions?: {
     isSetofReturn?: boolean

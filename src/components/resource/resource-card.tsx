@@ -14,6 +14,8 @@ import {
 } from "#/components/ui/card"
 import type {
   DatabaseSchemas,
+  DatabaseTables,
+  DatabaseViews,
   ResourceLink,
   TableMetadata,
   ViewMetadata,
@@ -23,7 +25,7 @@ import { cn } from "#/lib/utils"
 
 export type Resource = {
   name: string
-  id: never
+  id: DatabaseTables<DatabaseSchemas> | DatabaseViews<DatabaseSchemas>
   schema: DatabaseSchemas
   type: "table" | "view"
   meta: TableMetadata | ViewMetadata

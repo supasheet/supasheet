@@ -69,13 +69,13 @@ export const Route = createFileRoute(
     if (primaryKeys?.length === 0) throw notFound()
     const pkName = primaryKeys[0].name
 
-    context.queryClient.query({
+    void context.queryClient.query({
       ...singleResourceDataQueryOptions(schema, resource, {
         [pkName]: resourceId,
       }),
       staleTime: "static",
     })
-    context.queryClient.query({
+    void context.queryClient.query({
       ...resourceActionsQueryOptions(schema, resource),
       staleTime: "static",
     })
@@ -290,7 +290,7 @@ function RouteComponent() {
               value={currentTab}
               onValueChange={(value) => {
                 const target = tabs.find((t) => t.id === value)
-                if (target) navigate({ to: target.path })
+                if (target) void navigate({ to: target.path })
               }}
               className="mb-4"
             >

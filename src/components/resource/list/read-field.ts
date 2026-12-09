@@ -1,3 +1,4 @@
+import { toText } from "#/lib/format"
 export function readField(
   data: Record<string, unknown>,
   path?: string
@@ -12,5 +13,5 @@ export function readField(
           : undefined,
       data
     )
-  return value == null ? null : String(value)
+  return value == null ? null : toText(value)
 }

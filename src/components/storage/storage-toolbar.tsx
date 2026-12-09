@@ -91,7 +91,9 @@ export function StorageToolbar({
   }
 
   const handleRefresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["storage", "files", bucketId] })
+    void queryClient.invalidateQueries({
+      queryKey: ["storage", "files", bucketId],
+    })
   }
 
   return (

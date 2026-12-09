@@ -76,7 +76,7 @@ export function CreateFolderDialog({
             onChange={(e) => setName(e.target.value)}
             placeholder="my-folder"
             onKeyDown={(e) => {
-              if (e.key === "Enter") handleCreate()
+              if (e.key === "Enter") void handleCreate()
             }}
           />
         </div>

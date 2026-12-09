@@ -91,7 +91,7 @@ export function useResourceRowActions({
         functionName: action.name,
         params: resolveActionParams(action.arguments, paramsRecord),
       })
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["supasheet", "resource-data", schema, resource],
       })
       toast.success(meta.success_message ?? `${meta.name} succeeded`)
@@ -110,7 +110,7 @@ export function useResourceRowActions({
     if (getActionMeta(action).confirm) {
       confirm.request({ action, value })
     } else {
-      runAction(action, value)
+      void runAction(action, value)
     }
   }
 

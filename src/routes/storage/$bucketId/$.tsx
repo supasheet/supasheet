@@ -86,7 +86,11 @@ function RouteComponent() {
   const navigate = useNavigate()
 
   const handleClose = () => {
-    navigate({ to: "/storage/$bucketId", params: { bucketId }, replace: true })
+    void navigate({
+      to: "/storage/$bucketId",
+      params: { bucketId },
+      replace: true,
+    })
   }
 
   return (

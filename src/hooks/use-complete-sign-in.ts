@@ -18,9 +18,9 @@ export function useCompleteSignIn(redirect?: string) {
     const { data: aalData } =
       await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
     if (aalData?.currentLevel === "aal1" && aalData?.nextLevel === "aal2") {
-      navigate({ to: "/auth/mfa", replace: true })
+      void navigate({ to: "/auth/mfa", replace: true })
       return
     }
-    navigate({ to: safeRedirect, replace: true })
+    void navigate({ to: safeRedirect, replace: true })
   }
 }

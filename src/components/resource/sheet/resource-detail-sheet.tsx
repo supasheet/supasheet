@@ -13,7 +13,7 @@ import {
   SheetTitle,
 } from "#/components/ui/sheet"
 import { useIsMobile } from "#/hooks/use-mobile"
-import { formatTitle } from "#/lib/format"
+import { formatTitle, toText } from "#/lib/format"
 import { cn } from "#/lib/utils"
 
 import { ResourceDetailSheetBody } from "./resource-detail-sheet-body"
@@ -56,7 +56,7 @@ export function ResourceDetailSheet({
                 {
                   schema,
                   resource,
-                  resourceId: String(Object.values(pk)[0] ?? ""),
+                  resourceId: toText(Object.values(pk)[0] ?? ""),
                 } as never
               }
               onClick={onClose}

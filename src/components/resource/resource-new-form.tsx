@@ -8,6 +8,7 @@ import type {
   TableMetadata,
   TableSchema,
 } from "#/lib/database-meta.types"
+import { toText } from "#/lib/format"
 import { insertResourceMutationOptions } from "#/lib/supabase/data/resource"
 
 import { useAppForm } from "./form-hook"
@@ -71,25 +72,25 @@ export function ResourceNewForm({
         console.error(error)
         return
       }
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["supasheet", "resource-data", schema, table],
       })
       toast.success("Record created")
 
       const resourceId =
         inserted && primaryKeys.length
-          ? String(inserted[primaryKeys[0].name] ?? "")
+          ? toText(inserted[primaryKeys[0].name] ?? "")
           : ""
 
       const target = (meta as { target?: string } | undefined)?.target ?? "stay"
 
       if (target === "stay" && resourceId) {
-        navigate({
+        void navigate({
           to: "/$schema/resource/$resource/$resourceId/detail",
           params: { schema, resource: table, resourceId },
         })
       } else {
-        navigate({
+        void navigate({
           to: "/$schema/resource/$resource",
           params: { schema, resource: table },
         })
@@ -101,7 +102,7 @@ export function ResourceNewForm({
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        form.handleSubmit()
+        void form.handleSubmit()
       }}
     >
       <ResourceFormLayout

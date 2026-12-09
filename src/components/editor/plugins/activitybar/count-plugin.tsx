@@ -7,36 +7,26 @@ import { $getRoot } from "lexical"
 
 import { useTranslation } from "#/components/editor/plugins/i18n-plugin.tsx"
 
-const graphemeSegmenter =
-  typeof Intl.Segmenter === "undefined"
-    ? null
-    : new Intl.Segmenter(undefined, { granularity: "grapheme" })
+// Intl.Segmenter is Baseline (every current browser since April 2024), so
+// there is no fallback. Graphemes count what a person sees as one character:
+// an emoji or a letter with combining marks is 1, not 2+.
+const graphemeSegmenter = new Intl.Segmenter(undefined, {
+  granularity: "grapheme",
+})
 
-const wordSegmenter =
-  typeof Intl.Segmenter === "undefined"
-    ? null
-    : new Intl.Segmenter(undefined, { granularity: "word" })
+const wordSegmenter = new Intl.Segmenter(undefined, { granularity: "word" })
 
 function computeCounts(text: string): { words: number; characters: number } {
   let words = 0
-  if (wordSegmenter === null) {
-    words = text.split(/\s+/).filter(Boolean).length
-  } else {
-    for (const segment of wordSegmenter.segment(text)) {
-      if (segment.isWordLike) {
-        words++
-      }
+  for (const segment of wordSegmenter.segment(text)) {
+    if (segment.isWordLike) {
+      words++
     }
   }
 
-  const flattened = text.replace(/\n/g, "")
   let characters = 0
-  if (graphemeSegmenter === null) {
-    characters = [...flattened].length
-  } else {
-    for (const _ of graphemeSegmenter.segment(flattened)) {
-      characters++
-    }
+  for (const _ of graphemeSegmenter.segment(text.replace(/\n/g, ""))) {
+    characters++
   }
 
   return { words, characters }

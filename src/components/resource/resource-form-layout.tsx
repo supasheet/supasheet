@@ -63,7 +63,7 @@ export function ResourceFormLayout({
   const handleCancel = () => {
     if (onCancel) return onCancel()
     if (!schema || !resource) return
-    navigate({
+    void navigate({
       to: "/$schema/resource/$resource",
       params: { schema, resource },
     })

@@ -47,7 +47,7 @@ export function UserSecurity({ user }: { user: AuthUser }) {
   const { mutateAsync: setUserRole, isPending: isSettingRole } = useMutation({
     ...adminSetUserRoleMutationOptions,
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["admin", "auth", "user", user.id],
       })
       toast.success("Role updated")
@@ -59,7 +59,7 @@ export function UserSecurity({ user }: { user: AuthUser }) {
   const { mutateAsync: banUser, isPending: isBanning } = useMutation({
     ...adminBanUserMutationOptions,
     onSuccess: (_, vars) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["admin", "auth", "user", user.id],
       })
       toast.success(

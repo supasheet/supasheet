@@ -36,7 +36,7 @@ export function SignInForm() {
         toast.error(error?.message ?? "Could not sign in")
         return
       }
-      completeSignIn(data.user)
+      await completeSignIn(data.user)
     },
   })
 
@@ -63,7 +63,7 @@ export function SignInForm() {
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            form.handleSubmit()
+            void form.handleSubmit()
           }}
         >
           <FieldGroup>

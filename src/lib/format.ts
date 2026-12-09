@@ -27,3 +27,14 @@ export function formatTitle(title: string) {
     return txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase()
   })
 }
+
+/**
+ * Text for a database value of unknown shape (a cell, a key, a search param).
+ * null and undefined become "", objects and arrays become JSON (instead of
+ * "[object Object]"), and everything else uses its normal string form.
+ */
+export function toText(value: unknown): string {
+  if (value == null) return ""
+  if (typeof value === "object") return JSON.stringify(value)
+  return String(value as string | number | boolean | bigint | symbol)
+}

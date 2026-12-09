@@ -55,8 +55,10 @@ export function UsersTable({
   const handleDelete = async (rows: User[]) => {
     try {
       await Promise.all(rows.map((r) => deleteUser(r.id)))
-      queryClient.invalidateQueries({ queryKey: ["supasheet", "users"] })
-      queryClient.invalidateQueries({ queryKey: ["admin", "auth", "users"] })
+      void queryClient.invalidateQueries({ queryKey: ["supasheet", "users"] })
+      void queryClient.invalidateQueries({
+        queryKey: ["admin", "auth", "users"],
+      })
       toast.success(
         rows.length === 1 ? "User deleted" : `${rows.length} users deleted`
       )

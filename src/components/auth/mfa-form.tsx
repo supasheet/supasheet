@@ -41,7 +41,7 @@ export function MfaForm() {
       await queryClient.invalidateQueries({
         queryKey: authUserQueryOptions.queryKey,
       })
-      navigate({ to: "/", replace: true })
+      void navigate({ to: "/", replace: true })
     },
   })
 
@@ -64,7 +64,7 @@ export function MfaForm() {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          form.handleSubmit()
+          void form.handleSubmit()
         }}
       >
         <FieldGroup>

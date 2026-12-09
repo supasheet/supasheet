@@ -58,9 +58,9 @@ export const Route = createFileRoute("/$schema")({
   beforeLoad: async ({ context, params }) => {
     const permissions = context.authUser
       ? await context.queryClient.query({
-        ...userPermissionsQueryOptions(params.schema),
-        staleTime: "static",
-      })
+          ...userPermissionsQueryOptions(params.schema),
+          staleTime: "static",
+        })
       : null
     if (context.authUser && !Object.keys(permissions ?? {}).length)
       throw notFound()
@@ -68,8 +68,12 @@ export const Route = createFileRoute("/$schema")({
   },
   loader: async ({ context, params }) => {
     context.queryClient.query(schemasQueryOptions).catch(() => {})
-    context.queryClient.query(resourcesQueryOptions(params.schema)).catch(() => {})
-    context.queryClient.query(navItemsQueryOptions(params.schema)).catch(() => {})
+    context.queryClient
+      .query(resourcesQueryOptions(params.schema))
+      .catch(() => {})
+    context.queryClient
+      .query(navItemsQueryOptions(params.schema))
+      .catch(() => {})
   },
   component: RouteComponent,
   errorComponent: ({ error }: ErrorComponentProps) => {

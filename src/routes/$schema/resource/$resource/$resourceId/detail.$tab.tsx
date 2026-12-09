@@ -97,7 +97,7 @@ export const Route = createFileRoute(
       ...singleResourceDataQueryOptions(schema, resource, pk),
       staleTime: "static",
     })
-    context.queryClient.query({
+    void context.queryClient.query({
       ...resourceActionsQueryOptions(many.schema, many.name),
       staleTime: "static",
     })

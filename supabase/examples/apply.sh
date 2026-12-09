@@ -16,7 +16,7 @@
 #
 # These migrations are NOT idempotent: `create schema`, `create type`, and
 # `create table` all fail if run twice. To reload cleanly, run
-# `npx supabase db reset` first, then re-run this script.
+# `pnpm supabase db reset` first, then re-run this script.
 #
 # Connection: set DATABASE_URL to override. When unset and `psql` is not on
 # PATH, the script falls back to `docker exec` into the Supabase DB container.
@@ -24,7 +24,7 @@
 # Usage:
 #   ./supabase/examples/apply.sh
 #   DATABASE_URL=postgresql://... ./supabase/examples/apply.sh
-#   npm run examples
+#   pnpm examples
 
 set -euo pipefail
 

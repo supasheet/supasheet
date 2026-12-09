@@ -99,12 +99,13 @@ function RouteComponent() {
 
   function handleTabChange(value: string | null) {
     const params = { userId }
-    if (value === "edit") navigate({ to: "/core/users/$userId/edit", params })
+    if (value === "edit")
+      void navigate({ to: "/core/users/$userId/edit", params })
     else if (value === "security")
-      navigate({ to: "/core/users/$userId/security", params })
+      void navigate({ to: "/core/users/$userId/security", params })
     else if (value === "danger")
-      navigate({ to: "/core/users/$userId/danger", params })
-    else navigate({ to: "/core/users/$userId", params })
+      void navigate({ to: "/core/users/$userId/danger", params })
+    else void navigate({ to: "/core/users/$userId", params })
   }
 
   return (

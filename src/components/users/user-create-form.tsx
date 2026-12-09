@@ -23,10 +23,12 @@ export function UserCreateForm() {
   const { mutateAsync: createUser } = useMutation({
     ...adminCreateUserMutationOptions,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["supasheet", "users"] })
-      queryClient.invalidateQueries({ queryKey: ["admin", "auth", "users"] })
+      void queryClient.invalidateQueries({ queryKey: ["supasheet", "users"] })
+      void queryClient.invalidateQueries({
+        queryKey: ["admin", "auth", "users"],
+      })
       toast.success("User created")
-      navigate({
+      void navigate({
         to: "/core/users",
       })
     },
@@ -54,7 +56,7 @@ export function UserCreateForm() {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          form.handleSubmit()
+          void form.handleSubmit()
         }}
       >
         <CardContent className="space-y-4 py-4">

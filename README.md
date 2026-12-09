@@ -56,7 +56,7 @@ Use it as an internal admin panel, or as the backend and UI for a CRM, ERP modul
 1. Clone the repo and install dependencies:
 
 ```bash
-npm install
+pnpm install
 ```
 
 2. Copy `.env.example` and fill in your Supabase credentials:
@@ -73,16 +73,16 @@ VITE_SUPABASE_ANON_KEY=
 3. Run the development server:
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 ## Scripts
 
 ```bash
-npx supabase start # Start local Supabase instance
-npm run dev        # Start dev server on port 3000
-npm run build      # Production build
-npm run typecheck  # TypeScript check
-npm run lint       # Oxlint
-npm run check      # Format + lint fix
+pnpm supabase start # Start local Supabase instance
+pnpm dev        # Start dev server on port 3000
+pnpm build      # Production build
+pnpm typecheck  # TypeScript check
+pnpm lint       # Oxlint
+pnpm check      # Format + lint fix
 ```

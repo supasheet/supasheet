@@ -17,6 +17,7 @@ import {
   ItemTitle,
 } from "#/components/ui/item"
 import type { LookupConfig, Relationship } from "#/lib/database-meta.types"
+import { toText } from "#/lib/format"
 import type { FieldProps } from "#/types/fields"
 
 import type { ResourceFormApi } from "../form-hook"
@@ -101,7 +102,7 @@ export function ForeignDataCombobox({
       }}
       items={records}
       itemToStringLabel={(record) =>
-        String(record[relationship.target_column_name] ?? "")
+        toText(record[relationship.target_column_name] ?? "")
       }
       isItemEqualToValue={(item, val) =>
         item[relationship.target_column_name] ===

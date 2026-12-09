@@ -22,6 +22,7 @@ import type {
   ResourceSchema,
   TableMetadata,
 } from "#/lib/database-meta.types"
+import { toText } from "#/lib/format"
 import { foreignTableDataQueryOptions } from "#/lib/supabase/data/resource"
 
 type ResourceForeignTimelineProps = {
@@ -103,7 +104,7 @@ export function ResourceForeignTimeline({
             const metadata = row.metadata
 
             return (
-              <TimelineItem key={String(row.id ?? index)} step={index + 1}>
+              <TimelineItem key={toText(row.id ?? index)} step={index + 1}>
                 <TimelineIndicator />
                 <TimelineSeparator />
                 <TimelineContent>
@@ -119,7 +120,7 @@ export function ResourceForeignTimeline({
                       </TimelineDate>
                     )}
                     <TimelineTitle className="flex items-center gap-1.5">
-                      {String(row.title ?? "")}
+                      {toText(row.title ?? "")}
                       {eventTypeMeta && (
                         <SelectCell
                           value={row.event_type as string | null}

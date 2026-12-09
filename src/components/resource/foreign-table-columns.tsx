@@ -5,7 +5,7 @@ import type {
   ColumnSchema,
   ResourceDataSchema,
 } from "#/lib/database-meta.types"
-import { formatTitle } from "#/lib/format"
+import { formatTitle, toText } from "#/lib/format"
 
 export function getForeignTableColumns(
   columnsSchema: ColumnSchema[]
@@ -32,7 +32,7 @@ export function getForeignTableColumns(
                 : "max-w-60 truncate"
             }
           >
-            {formatValue(value)}
+            {toText(value)}
           </div>
         )
       },
@@ -40,10 +40,4 @@ export function getForeignTableColumns(
       meta: { ...meta, label: title },
     }
   })
-}
-
-function formatValue(value: unknown) {
-  if (value === null || value === undefined) return ""
-  if (typeof value === "object") return JSON.stringify(value)
-  return String(value as string | number | boolean)
 }

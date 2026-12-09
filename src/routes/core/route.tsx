@@ -42,9 +42,9 @@ export const Route = createFileRoute("/core")({
   beforeLoad: async ({ context }) => {
     const permissions = context.authUser
       ? await context.queryClient.query({
-        ...userPermissionsQueryOptions("supasheet"),
-        staleTime: "static",
-      })
+          ...userPermissionsQueryOptions("supasheet"),
+          staleTime: "static",
+        })
       : null
     return { permissions }
   },

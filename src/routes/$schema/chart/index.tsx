@@ -75,7 +75,7 @@ export const Route = createFileRoute("/$schema/chart/")({
 })
 
 function RouteComponent() {
-  const { charts = [] } = Route.useLoaderData()
+  const { charts } = Route.useLoaderData()
 
   if (charts.length === 0) {
     return (

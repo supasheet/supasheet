@@ -23,7 +23,7 @@ export function UserEditForm({ user }: { user: AuthUser }) {
   const { mutateAsync: updateUser } = useMutation({
     ...adminUpdateUserMutationOptions,
     onSuccess: () => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["admin", "auth", "user", user.id],
       })
       toast.success("User updated")
@@ -57,7 +57,7 @@ export function UserEditForm({ user }: { user: AuthUser }) {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          form.handleSubmit()
+          void form.handleSubmit()
         }}
       >
         <CardContent className="space-y-4 py-4">

@@ -89,16 +89,21 @@ export function FileActionsMenu({
     }
   }
 
-  const handleCopyPublicUrl = () => {
-    const url = getPublicUrl(bucketId, fullPath)
-    navigator.clipboard.writeText(url)
-    toast.success("Public URL copied")
+  // writeText rejects when the browser denies clipboard access, so wait for it
+  // before reporting success.
+  const handleCopyPublicUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(getPublicUrl(bucketId, fullPath))
+      toast.success("Public URL copied")
+    } catch {
+      toast.error("Couldn't copy to the clipboard")
+    }
   }
 
   const handleCopySignedUrl = async () => {
     try {
       const url = await createSignedUrl(bucketId, fullPath)
-      navigator.clipboard.writeText(url)
+      await navigator.clipboard.writeText(url)
       toast.success("Signed URL copied (1 hour)")
     } catch (err) {
       toast.error(

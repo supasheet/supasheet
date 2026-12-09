@@ -67,12 +67,12 @@ export function ResourceUpdateForm({
     onSubmit: async ({ value, meta }) => {
       const data = buildUpdatePayload(value, editableCols, behavior)
       await updateRow({ pk, data })
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["supasheet", "resource-data", schema, resource],
       })
       toast.success("Record updated")
       if ((meta as { target?: string } | undefined)?.target === "close") {
-        navigate({
+        void navigate({
           to: "/$schema/resource/$resource",
           params: { schema, resource },
         })
@@ -84,7 +84,7 @@ export function ResourceUpdateForm({
     <form
       onSubmit={(e) => {
         e.preventDefault()
-        form.handleSubmit()
+        void form.handleSubmit()
       }}
     >
       <ResourceFormLayout

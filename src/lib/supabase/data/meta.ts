@@ -147,7 +147,7 @@ export const tableSchemaQueryOptions = <S extends DatabaseSchemas>(
 
 export const viewSchemaQueryOptions = <S extends DatabaseSchemas>(
   schema: S,
-  id: DatabaseViews<S>
+  id: DatabaseTables<S> | DatabaseViews<S>
 ) =>
   queryOptions({
     queryKey: ["supasheet", "schema", "view", schema, id],

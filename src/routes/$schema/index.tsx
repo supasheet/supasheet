@@ -9,9 +9,9 @@ import {
   LayoutTemplateIcon,
 } from "lucide-react"
 
+import { SchemaForms } from "#/components/form/schema-forms"
 import { DefaultHeader } from "#/components/layouts/default-header"
 import { ResourceCardGrid } from "#/components/resource/resource-grid"
-import { SchemaForms } from "#/components/form/schema-forms"
 import {
   Card,
   CardDescription,
@@ -29,7 +29,7 @@ import {
 
 export const Route = createFileRoute("/$schema/")({
   loader: ({ context, params }) => {
-    context.queryClient.query({
+    void context.queryClient.query({
       ...formsQueryOptions(params.schema),
       staleTime: "static",
     })

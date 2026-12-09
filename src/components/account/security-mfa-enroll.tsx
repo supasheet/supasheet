@@ -56,7 +56,7 @@ export function useMfaEnroll() {
   const { mutate: verifyTotp, isPending: isVerifying } = useMutation({
     ...verifyTotpMutationOptions,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["auth", "mfa-factors"] })
+      void queryClient.invalidateQueries({ queryKey: ["auth", "mfa-factors"] })
       setEnrollState({ step: "idle" })
       verifyForm.reset()
       toast.success("Two-factor authentication enabled")
@@ -157,7 +157,7 @@ export function SecurityMfaEnrollPanel({
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              verifyForm.handleSubmit()
+              void verifyForm.handleSubmit()
             }}
             className="space-y-3"
           >

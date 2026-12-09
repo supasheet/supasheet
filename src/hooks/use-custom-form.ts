@@ -142,7 +142,7 @@ export function useCustomForm<S extends DatabaseSchemas>({
 
   // Forms are listed on the schema overview, so that's where Cancel leads.
   function close() {
-    navigate({ to: "/$schema", params: { schema } })
+    void navigate({ to: "/$schema", params: { schema } })
   }
 
   const form = useAppForm({
@@ -166,7 +166,7 @@ export function useCustomForm<S extends DatabaseSchemas>({
 
       // A form can write to any table in its schema, so refresh all of the
       // schema's resource data.
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: ["supasheet", "resource-data", schema],
       })
       toast.success(meta.success_message ?? `${meta.name} submitted`)

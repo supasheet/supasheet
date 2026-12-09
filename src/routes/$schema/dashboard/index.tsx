@@ -96,7 +96,7 @@ export const Route = createFileRoute("/$schema/dashboard/")({
 })
 
 function RouteComponent() {
-  const { widgets = [] } = Route.useLoaderData()
+  const { widgets } = Route.useLoaderData()
 
   if (widgets.length === 0) {
     return (

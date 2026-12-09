@@ -182,12 +182,12 @@ schemas = ["public", "graphql_public", "supasheet", "app"]
 extra_search_path = ["public", "extensions", "supasheet", "app"]
 ```
 
-Then `npx supabase stop && npx supabase start` (local) or set "Exposed schemas" in Project Settings → Data API (cloud).
+Then `pnpm supabase stop && pnpm supabase start` (local) or set "Exposed schemas" in Project Settings → Data API (cloud).
 
 ## 11. Regenerate TypeScript types
 
 ```bash
-npx supabase gen types typescript --local --schema public --schema supasheet --schema app > src/lib/database.types.ts
+pnpm supabase gen types typescript --local --schema public --schema supasheet --schema app > src/lib/database.types.ts
 ```
 
 ## Variants

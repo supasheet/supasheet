@@ -53,7 +53,7 @@ export function EmailOtpForm() {
         toast.error(error?.message ?? "Could not verify code")
         return
       }
-      completeSignIn(data.user)
+      await completeSignIn(data.user)
     },
   })
 
@@ -72,7 +72,7 @@ export function EmailOtpForm() {
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            verifyForm.handleSubmit()
+            void verifyForm.handleSubmit()
           }}
         >
           <FieldGroup>
@@ -149,7 +149,7 @@ export function EmailOtpForm() {
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            requestForm.handleSubmit()
+            void requestForm.handleSubmit()
           }}
         >
           <FieldGroup>

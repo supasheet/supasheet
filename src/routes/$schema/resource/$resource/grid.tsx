@@ -58,7 +58,7 @@ export const Route = createFileRoute("/$schema/resource/$resource/grid")({
     const metaData = JSON.parse(
       context.resourceSchema.comment ?? "{}"
     ) as TableMetadata
-    context.queryClient.query({
+    void context.queryClient.query({
       ...resourceDataQueryOptions(
         schema,
         resource,
@@ -121,7 +121,9 @@ export const Route = createFileRoute("/$schema/resource/$resource/grid")({
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                  router.navigate({ to: `/${schema}/resource/${resource}` })
+                  void router.navigate({
+                    to: `/${schema}/resource/${resource}`,
+                  })
                 }}
               >
                 Go Back

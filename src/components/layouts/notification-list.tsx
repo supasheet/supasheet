@@ -43,7 +43,7 @@ export function MarkAllReadButton({ unreadCount }: { unreadCount: number }) {
   const markAllRead = useMutation({
     ...markAllNotificationsReadMutationOptions,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY })
+      void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY })
       toast.success("All notifications marked as read")
     },
     onError: (e) =>

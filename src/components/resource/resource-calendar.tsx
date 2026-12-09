@@ -116,7 +116,7 @@ export function ResourceCalendar({
       { pk: getPk(row), data: patch },
       {
         onSuccess: () => {
-          queryClient.invalidateQueries({
+          void queryClient.invalidateQueries({
             queryKey: ["supasheet", "resource-data", schema, resource],
           })
         },

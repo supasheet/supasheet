@@ -70,7 +70,7 @@
 --
 -- Password for every seeded user: the shared bcrypt hash below.
 --
--- Not idempotent beyond the auth rows. Run `npx supabase db reset`
+-- Not idempotent beyond the auth rows. Run `pnpm supabase db reset`
 -- to start over.
 -- ================================================================
 ----------------------------------------------------------------

@@ -59,7 +59,7 @@ export function NavUser() {
   async function handleSignOut() {
     await supabase.auth.signOut()
     queryClient.setQueryData(authUserQueryOptions.queryKey, null)
-    navigate({ to: "/auth/sign-in", replace: true })
+    void navigate({ to: "/auth/sign-in", replace: true })
   }
 
   return (

@@ -46,14 +46,14 @@ export function ResourceListRow<S extends DatabaseSchemas>({
 
   function handleClick() {
     if (inlineForm && sheetLink) {
-      navigate({
+      void navigate({
         to: sheetLink.to as never,
         search: sheetLink.search as never,
       })
       return
     }
     const resourceId = getPkValue(data, primaryKeys)
-    navigate({
+    void navigate({
       to: "/$schema/resource/$resource/$resourceId/detail",
       params: { schema, resource, resourceId },
     })

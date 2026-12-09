@@ -25,7 +25,7 @@ export const Route = createFileRoute("/core/users/")({
       ...columnsSchemaQueryOptions("supasheet", "users"),
       staleTime: "static",
     })
-    context.queryClient.query({
+    void context.queryClient.query({
       ...usersQueryOptions(
         getTableQuery(search, getFilterVariants(null, columnsSchema))
       ),

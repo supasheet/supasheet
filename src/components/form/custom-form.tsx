@@ -25,7 +25,7 @@ export function CustomForm<S extends DatabaseSchemas>({
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          form.handleSubmit()
+          void form.handleSubmit()
         }}
       >
         <div className="mb-4 space-y-1">

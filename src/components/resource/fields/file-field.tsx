@@ -307,7 +307,7 @@ export function FileField({ columnMetadata, columnSchema }: FileFieldProps) {
                     <AttachmentAction
                       onClick={() => {
                         removeFile(file.id)
-                        handleFileRemoved(file.id, url)
+                        void handleFileRemoved(file.id, url)
                       }}
                       aria-label={`Remove ${file.file.name}`}
                     >

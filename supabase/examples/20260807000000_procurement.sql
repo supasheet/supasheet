@@ -69,7 +69,7 @@
 -- config.toml's `api.schemas` and `api.extra_search_path`, then
 -- restart Supabase.
 --
--- Not idempotent: re-run `npx supabase db reset` first.
+-- Not idempotent: re-run `pnpm supabase db reset` first.
 -- ================================================================
 create schema if not exists procurement;
 

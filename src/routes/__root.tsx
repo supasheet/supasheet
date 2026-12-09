@@ -88,7 +88,7 @@ function ErrorScreen({ error, reset }: ErrorComponentProps) {
           variant="outline"
           onClick={() => {
             reset()
-            router.invalidate()
+            void router.invalidate()
           }}
         >
           Try again

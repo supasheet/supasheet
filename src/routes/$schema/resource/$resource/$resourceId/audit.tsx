@@ -39,7 +39,7 @@ export const Route = createFileRoute(
     return { tableSchema }
   },
   loader: async ({ context, params: { schema, resource, resourceId } }) => {
-    context.queryClient.query({
+    void context.queryClient.query({
       ...resourceAuditLogsQueryOptions(schema, resource, resourceId),
       staleTime: "static",
     })

@@ -14,6 +14,7 @@ import {
 } from "#/components/ui/empty"
 import type { ResourceSchema, TreeLayout } from "#/lib/database-meta.types"
 import { isTableSchema } from "#/lib/database-meta.types"
+import { toText } from "#/lib/format"
 import { cn } from "#/lib/utils"
 
 type Row = Record<string, unknown>
@@ -50,9 +51,9 @@ export function ResourceTree({
       const key =
         parentVal === null ||
         parentVal === undefined ||
-        !loadedIds.has(String(parentVal))
+        !loadedIds.has(toText(parentVal))
           ? ROOT_KEY
-          : String(parentVal)
+          : toText(parentVal)
       const bucket = map.get(key)
       if (bucket) bucket.push(id)
       else map.set(key, [id])
@@ -81,7 +82,7 @@ export function ResourceTree({
       const id = item.getId()
       const row = itemsById.get(id)
       const titleValue = row?.[treeView.title]
-      return titleValue == null ? "Untitled" : String(titleValue)
+      return titleValue == null ? "Untitled" : toText(titleValue)
     },
     isItemFolder: (item) =>
       (childrenByParent.get(item.getId())?.length ?? 0) > 0,
@@ -152,7 +153,7 @@ export function ResourceTree({
 
               {hasSecondary && (
                 <span className="shrink-0 text-xs text-muted-foreground">
-                  {String(secondaryValue)}
+                  {toText(secondaryValue)}
                 </span>
               )}
 

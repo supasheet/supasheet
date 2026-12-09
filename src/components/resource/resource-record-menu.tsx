@@ -18,11 +18,15 @@ import {
   DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu"
 import { useHasPermission } from "#/hooks/use-permissions"
-import type { DatabaseSchemas } from "#/lib/database-meta.types"
+import type {
+  DatabaseSchemas,
+  DatabaseTables,
+  DatabaseViews,
+} from "#/lib/database-meta.types"
 
 interface ResourceRecordMenuProps {
   schema: DatabaseSchemas
-  resource: never
+  resource: DatabaseTables<DatabaseSchemas> | DatabaseViews<DatabaseSchemas>
   resourceId: string
 }
 
@@ -78,7 +82,7 @@ export function ResourceRecordMenu({
   function handleViewChange(value: string) {
     const view = views.find((v) => v.id === value)
     if (!view) return
-    navigate({ to: view.to, params })
+    void navigate({ to: view.to, params })
   }
 
   return (

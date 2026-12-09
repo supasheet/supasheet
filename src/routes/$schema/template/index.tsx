@@ -79,7 +79,7 @@ export const Route = createFileRoute("/$schema/template/")({
 
 function RouteComponent() {
   const params = Route.useParams()
-  const { templates = [] } = Route.useLoaderData()
+  const { templates } = Route.useLoaderData()
 
   if (templates.length === 0) {
     return (

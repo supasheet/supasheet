@@ -19,6 +19,7 @@ import type {
   JoinOperator,
 } from "#/lib/data-table-types"
 import { getActiveFilters } from "#/lib/data-table-utils"
+import { toText } from "#/lib/format"
 
 export interface ResourceTableState {
   query: TableQuery
@@ -151,7 +152,7 @@ export function getRecordId(
   record: Record<string, unknown>,
   primaryKeys: { name: string }[]
 ) {
-  return primaryKeys.map((key) => String(record[key.name] ?? "")).join("/")
+  return primaryKeys.map((key) => toText(record[key.name] ?? "")).join("/")
 }
 
 export function getFilterOnlyQuery(
